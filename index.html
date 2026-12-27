@@ -348,6 +348,12 @@
   .mini-tag { display:inline-block; font-size:10.5px; color:var(--muted); background:var(--chip); border-radius:4px; padding:1px 5px; margin-left:6px; white-space:nowrap; font-style:normal; }
   .accounting-badge.uncounted { color:var(--muted); }
 
+  /* 離線查看 */
+  #offline-bar { position:sticky; top:0; z-index:50; background:var(--banner-bg); color:var(--banner-ink); border:1px solid var(--banner-line); border-radius:8px; padding:8px 12px; font-size:12.5px; line-height:1.5; margin-bottom:14px; }
+  #offline-bar[hidden] { display:none; }
+  #lock-toast { position:fixed; left:50%; bottom:calc(24px + env(safe-area-inset-bottom)); transform:translateX(-50%); z-index:160; background:var(--ink); color:var(--bg); border-radius:999px; padding:9px 18px; font-size:13px; white-space:nowrap; }
+  #lock-toast[hidden] { display:none; }
+
   /* 自動記帳 */
   .text-btn { border:1px solid var(--line); background:var(--card); color:var(--ink); border-radius:6px; font-size:12px; padding:5px 10px; cursor:pointer; }
   .auto-row { display:flex; align-items:center; gap:8px 12px; flex-wrap:wrap; padding:11px 2px; border-top:1px solid var(--line); font-size:13.5px; }
@@ -407,6 +413,7 @@
 </div>
 
 <div id="app">
+  <div id="offline-bar" role="status" hidden></div>
   <header class="topbar">
     <div class="topbar-left">
       <span class="eyebrow">KANBAN & LEDGER</span>
@@ -612,6 +619,7 @@
     </div>
   </div>
 
+<div id="lock-toast" role="status" hidden></div>
 <div id="lightbox" role="dialog" aria-modal="true" aria-label="照片" hidden>
   <img alt=""><div class="cap"></div>
   <button type="button" class="lb-close" aria-label="關閉">×</button>
@@ -640,6 +648,8 @@ const firebaseConfig = {
 firebase.initializeApp(firebaseConfig);
 const auth = firebase.auth();
 const db = firebase.firestore();
+// 在裝置上留一份資料，離線時才看得到（瀏覽器不支援就照常只用線上資料）
+db.enablePersistence({ synchronizeTabs: true }).catch(err => console.warn('這個瀏覽器不能離線查看', err));
 
 /* ============================================================
    全域變數
@@ -1061,7 +1071,7 @@ function nextDue(rule) { return dueDates(rule, toDateStr(addMonths(new Date(), 3
 
 let autoRunning = false, autoAgain = false;
 async function runAutoLedger() {
-  if (!currentUser) return;
+  if (!currentUser || !live) return;
   if (autoRunning) { autoAgain = true; return; }
   autoRunning = true;
   try {
@@ -1188,6 +1198,7 @@ function watchPhotos(dateStr) {
     if (sameSet) { // 只有說明改變，不重畫以免打斷輸入
       document.querySelectorAll('#photo-grid input').forEach((el, i) => { if (el !== document.activeElement) el.value = photos[i].caption || ''; });
     } else renderPhotos();
+    document.getElementById('photo-status').textContent = snapshot.metadata.fromCache && !live ? '離線時只看得到在這台裝置上看過的照片' : '';
   }, err => { document.getElementById('photo-error').textContent = '照片讀不出來。' + storeErrorText(err); });
 }
 
@@ -1329,7 +1340,115 @@ document.getElementById('google-login-btn').addEventListener('click', () => {
   document.getElementById('login-error').textContent = '';
   auth.signInWithPopup(googleProvider).catch(() => { document.getElementById('login-error').textContent = '登入失敗，請重試。'; });
 });
-document.getElementById('logout-btn').addEventListener('click', () => { auth.signOut(); });
+document.getElementById('logout-btn').addEventListener('click', async () => {
+  loggingOut = true;
+  detachListeners();
+  try {
+    await auth.signOut();
+    try { localStorage.removeItem('lastSync'); } catch (e) {}
+    await db.terminate();
+    await db.clearPersistence(); // 登出時清掉留在裝置上的資料
+  } catch (err) {
+    alert('已登出，但這台裝置上的離線資料沒有清乾淨。請關掉這個 app 的其他分頁，重新登入後再登出一次。');
+  }
+  location.reload();
+});
+
+/* ============================================================
+   📴 離線查看：沒連上資料庫時只能看、不能改
+   ============================================================ */
+let loggingOut = false;
+const SYNC_NAMES = ['days', 'weeks', 'months', 'pool', 'scores'];
+const syncedNames = new Set();
+let live = false;           // 已和伺服器同步，可以編輯
+let lostTimer = null;
+const offlineBar = document.getElementById('offline-bar');
+
+const EDIT_CONTROLS = ['.task-checkbox', '.task-del', '.postpone-btn', '.del-sp', '.del-ledg', '#task-list .editable-note-span', '#pool-list .editable-note-span',
+  '.plan-check', '.assign-checkboxes label', '.confirm-assign-btn', '.pool-item-del', '.return-btn', '#pool-task-add-btn', '#add-special-day-btn', '#add-ledger-btn',
+  '#auto-add-btn', '#auto-list button', '#auto-save', '#photo-add-btn', '.photo-item .del', '#week-title-text', '#week-title-edit-btn', '#logout-btn'];
+const lockStyle = document.createElement('style');
+lockStyle.textContent = EDIT_CONTROLS.filter(x => x !== '#week-title-text').map(x => `#app.locked ${x}`).join(',') + '{opacity:.45;cursor:not-allowed;}';
+document.head.appendChild(lockStyle);
+
+function syncTimeText() {
+  const t = Number(readPref('lastSync'));
+  if (!t) return '';
+  const d = new Date(t);
+  return `${d.getMonth() + 1}/${d.getDate()} ${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
+}
+function noteSyncTime() { if (live) writePref('lastSync', String(Date.now())); }
+
+function showOfflineBar() {
+  const time = syncTimeText();
+  offlineBar.textContent = (navigator.onLine ? '連不上資料庫，目前只能查看。' : '離線中，只能查看。')
+    + (time ? `資料更新到 ${time}。` : '這台裝置還沒有存過資料，請先連線打開一次。');
+  offlineBar.hidden = false;
+  document.getElementById('app').classList.add('locked');
+}
+
+function goLive() {
+  clearTimeout(lostTimer); lostTimer = null;
+  const wasLive = live;
+  live = true;
+  noteSyncTime();
+  offlineBar.hidden = true;
+  document.getElementById('app').classList.remove('locked');
+  if (wasLive) return;
+  // 這些會自動改資料，一定要等拿到伺服器的最新內容才能跑
+  checkAndSyncWeekPlans();
+  checkAndCarryOverBubbles();
+  runAutoLedger();
+}
+function goOffline() {
+  clearTimeout(lostTimer); lostTimer = null;
+  noteSyncTime();
+  live = false;
+  showOfflineBar();
+}
+function updateLive() {
+  if (!currentUser || loggingOut) return;
+  if (!navigator.onLine) goOffline();
+  else if (SYNC_NAMES.every(n => syncedNames.has(n))) goLive();
+  else if (!lostTimer) lostTimer = setTimeout(goOffline, 5000); // 短暫斷線不打斷輸入
+}
+window.addEventListener('online', updateLive);
+window.addEventListener('offline', updateLive);
+document.addEventListener('visibilitychange', () => { if (document.hidden) noteSyncTime(); });
+
+// 監聽資料，同時記下是不是伺服器的最新版；只有狀態改變時不重畫
+function listen(name, ref, onData) {
+  let first = true;
+  return ref.onSnapshot({ includeMetadataChanges: true }, snapshot => {
+    if (first || snapshot.docChanges().length) { first = false; onData(snapshot); }
+    if (snapshot.metadata.fromCache) syncedNames.delete(name); else syncedNames.add(name);
+    updateLive();
+  }, err => console.error(name, err));
+}
+
+let toastTimer = null;
+function blockEdit(e) {
+  e.preventDefault();
+  e.stopImmediatePropagation();
+  const toast = document.getElementById('lock-toast');
+  toast.textContent = offlineBar.hidden ? '正在更新資料，請稍等一下' : '離線中，只能查看';
+  toast.hidden = false;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { toast.hidden = true; }, 2000);
+}
+const isLocked = () => currentUser && !live;
+document.addEventListener('click', e => { if (isLocked() && e.target.closest(EDIT_CONTROLS.join(','))) blockEdit(e); }, true);
+document.addEventListener('submit', e => { if (isLocked()) blockEdit(e); }, true);
+document.addEventListener('beforeinput', e => { if (isLocked() && e.target.closest('#app')) blockEdit(e); }, true);
+document.addEventListener('keydown', e => { if (isLocked() && e.key === 'Enter' && e.target.matches('#app input')) blockEdit(e); }, true);
+
+if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+  navigator.serviceWorker.register('sw.js').then(() => navigator.serviceWorker.ready).then(reg => {
+    const send = () => reg.active.postMessage({ type: 'save', urls: performance.getEntriesByType('resource').map(x => x.name) });
+    send();
+    setTimeout(send, 8000); // 晚一點才載入的字型和頭像
+  }).catch(err => console.warn('離線查看沒有啟用', err));
+}
 
 auth.onAuthStateChanged(user => {
   document.getElementById('loading-screen').style.display = 'none';
@@ -1339,6 +1458,8 @@ auth.onAuthStateChanged(user => {
     document.getElementById('app').classList.add('visible');
     document.getElementById('user-avatar').src = user.photoURL || '';
     attachFirestoreListeners();
+    updateLive();
+    if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
   } else {
     currentUser = null; detachListeners();
     document.getElementById('login-screen').style.display = 'flex';
@@ -1349,7 +1470,7 @@ auth.onAuthStateChanged(user => {
 function attachFirestoreListeners() {
   const userDocRef = db.collection('users').doc(currentUser.uid);
 
-  unsubscribeDays = userDocRef.collection('days').onSnapshot(snapshot => {
+  unsubscribeDays = listen('days', userDocRef.collection('days'), snapshot => {
     snapshot.docChanges().forEach(change => {
       const dateStr = change.doc.id;
       if (change.type === 'removed') delete daysData[dateStr];
@@ -1361,24 +1482,24 @@ function attachFirestoreListeners() {
     if (selectedDateStr) renderDayDetail(selectedDateStr);
   });
 
-  unsubscribeWeeks = userDocRef.collection('weeks').onSnapshot(snapshot => {
+  unsubscribeWeeks = listen('weeks', userDocRef.collection('weeks'), snapshot => {
     snapshot.docChanges().forEach(change => { if (change.type !== 'removed') weeksMeta[change.doc.id] = change.doc.data(); });
     updateWeekTitleUI();
   });
 
-  unsubscribeMonths = userDocRef.collection('months').onSnapshot(snapshot => {
+  unsubscribeMonths = listen('months', userDocRef.collection('months'), snapshot => {
     snapshot.docChanges().forEach(change => { if (change.type !== 'removed') monthsMeta[change.doc.id] = change.doc.data(); });
     updateMonthGoalUI();
   });
   
-  unsubscribePool = userDocRef.collection('pool').onSnapshot(snapshot => {
+  unsubscribePool = listen('pool', userDocRef.collection('pool'), snapshot => {
     globalPool = []; snapshot.forEach(doc => { globalPool.push({ id: doc.id, ...doc.data() }); });
     globalPool.sort((a, b) => a.id.localeCompare(b.id));
     checkAndCarryOverBubbles();
     renderPoolUI();
   });
 
-  unsubscribeScores = userDocRef.collection('scores').onSnapshot(snapshot => {
+  unsubscribeScores = listen('scores', userDocRef.collection('scores'), snapshot => {
     scoreLogs = []; snapshot.forEach(doc => { scoreLogs.push(doc.data()); });
     scoresReady = true;
     updateGlobalStatsUI();
@@ -1393,6 +1514,7 @@ function attachFirestoreListeners() {
 }
 
 function detachListeners() {
+  syncedNames.clear(); live = false; clearTimeout(lostTimer); lostTimer = null;
   if (unsubscribeDays) unsubscribeDays(); if (unsubscribeWeeks) unsubscribeWeeks();
   if (unsubscribeMonths) unsubscribeMonths(); if (unsubscribePool) unsubscribePool();
   if (unsubscribeScores) unsubscribeScores(); if (unsubscribeAuto) unsubscribeAuto();
@@ -1449,7 +1571,7 @@ async function postponeTaskToTomorrow(dateStr, taskId) {
 }
 
 function checkAndSyncWeekPlans() {
-  if (!currentUser) return;
+  if (!currentUser || !live) return;
   globalPool.forEach(async (plan) => {
     if (!plan.assignedDates || plan.assignedDates.length === 0) return;
     let allDone = true;
@@ -1492,8 +1614,13 @@ function enableInlineNoteEdit(element, id, collectionType, dateStr = null, taskI
   });
 }
 
+let carryRunning = false;
 async function checkAndCarryOverBubbles() {
-  if (!currentUser) return;
+  if (!currentUser || !live || carryRunning) return;
+  carryRunning = true;
+  try { await carryOverBubbles(); } finally { carryRunning = false; }
+}
+async function carryOverBubbles() {
   const realCurrentWeekId = getWeekIdentifier(new Date());
   const overdueTasks = globalPool.filter(item => item.status === 'pending' && item.weekId && item.weekId < realCurrentWeekId);
   
