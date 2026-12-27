@@ -197,6 +197,9 @@
 
   .pool-list { display: flex; flex-direction: column; gap: 8px; }
   .pool-item { background: var(--card); padding: 10px; border-radius: 8px; display: flex; flex-direction: column; gap: 6px; font-size: 13px; border: 1px solid var(--line); position: relative; }
+  .plan-check { flex-shrink:0; width:17px; height:17px; margin:1px 8px 0 0; accent-color:var(--accent); cursor:pointer; }
+  .return-btn { border:1px solid var(--accent); background:transparent; color:var(--accent); border-radius:999px; font-size:11.5px; padding:3px 10px; margin-top:6px; cursor:pointer; }
+  .return-btn:disabled { opacity:.5; cursor:default; }
   .pool-item-text { word-break: break-word; font-weight: 500; line-height: 1.4; }
   .pool-item-del { position: absolute; right: 6px; top: 6px; border: none; background: transparent; color: var(--muted); cursor: pointer; font-size: 14px; opacity: 0.5; }
   .pool-item:hover .pool-item-del { opacity: 1; }
@@ -658,6 +661,7 @@ let trendRange = '6';
 let trendChart = null;
 let autoRules = [];
 let unsubscribeAuto = null;
+let scoresReady = false;
 let unsubscribePhotos = null;
 let photosDateStr = null;
 let photos = [];
@@ -721,11 +725,12 @@ function escapeHtml(str) { if (!str) return ''; const div = document.createEleme
 /* ============================================================
    分數記錄核心與支出計算 + 圓餅圖繪製
    ============================================================ */
-async function logScoreChange(points, reason, targetDateStr) {
+async function logScoreChange(points, reason, targetDateStr, planId) {
   if (!currentUser) return;
   const refDate = targetDateStr ? fromDateStr(targetDateStr) : anchorDate;
   await db.collection('users').doc(currentUser.uid).collection('scores').add({
     points: points, reason: reason, monthStr: toMonthStr(refDate), dateStr: targetDateStr || toDateStr(anchorDate),
+    ...(planId ? { planId } : {}),
     timestamp: firebase.firestore.FieldValue.serverTimestamp()
   });
 }
@@ -1375,6 +1380,7 @@ function attachFirestoreListeners() {
 
   unsubscribeScores = userDocRef.collection('scores').onSnapshot(snapshot => {
     scoreLogs = []; snapshot.forEach(doc => { scoreLogs.push(doc.data()); });
+    scoresReady = true;
     updateGlobalStatsUI();
   });
 
@@ -1390,7 +1396,7 @@ function detachListeners() {
   if (unsubscribeDays) unsubscribeDays(); if (unsubscribeWeeks) unsubscribeWeeks();
   if (unsubscribeMonths) unsubscribeMonths(); if (unsubscribePool) unsubscribePool();
   if (unsubscribeScores) unsubscribeScores(); if (unsubscribeAuto) unsubscribeAuto();
-  autoRules = []; watchPhotos(null); lightbox.hidden = true;
+  autoRules = []; scoresReady = false; watchPhotos(null); lightbox.hidden = true;
 }
 
 function getDayData(dateStr) { return daysData[dateStr] || { tasks: [], diary: '', ledger: [] }; }
@@ -1502,14 +1508,140 @@ async function checkAndCarryOverBubbles() {
   for (const item of overdueTasks) {
     batch.update(db.collection('users').doc(currentUser.uid).collection('pool').doc(item.id), { 
       weekId: realCurrentWeekId, 
-      isBubble: true 
+      isBubble: true,
+      fromWeekId: item.fromWeekId || item.weekId // 記住最早是哪一週，洄游時用
     });
-    await logScoreChange(-5, `週計畫「${item.text}」未落實，結算觸發漂流`, todayStr);
+    await logScoreChange(-5, driftReason(item.text), todayStr, item.id);
   }
   
   await batch.commit();
   document.getElementById('bubble-banner').style.display = 'block';
   setTimeout(() => { document.getElementById('bubble-banner').style.display = 'none'; }, 6000);
+}
+
+/* ============================================================
+   ✅ 週計畫直接打勾　🐟 泡泡洄游
+   ============================================================ */
+function driftReason(text) { return `週計畫「${text}」未落實，結算觸發漂流`; }
+
+function mondayOfWeekId(weekId) {
+  let mon = getMondayOfWeek(new Date());
+  for (let i = 0; i < 1000 && getWeekIdentifier(mon) > weekId; i++) mon = addDays(mon, -7);
+  return mon;
+}
+
+// 所有屬於這個週計畫的日期（有日任務的才算）
+function planTaskDates(planId) {
+  return Object.keys(daysData).filter(d => (daysData[d].tasks || []).some(t => t.parentId === planId)).sort();
+}
+
+function planCreatedStr(plan) {
+  return plan.createdAt && plan.createdAt.toDate ? toDateStr(plan.createdAt.toDate()) : '';
+}
+
+// 這個計畫每一天被扣、還沒退回的漂流分數：{ 日期: 分數 }
+function unrefundedDrift(plan) {
+  const net = {}; const oldSeen = new Set(); const created = planCreatedStr(plan);
+  scoreLogs.forEach(log => {
+    if (log.planId === plan.id && (log.reason === driftReason(plan.text) || log.driftRefund)) {
+      net[log.dateStr] = (net[log.dateStr] || 0) + log.points;
+    } else if (!log.planId && log.reason === driftReason(plan.text) && log.dateStr >= created && !oldSeen.has(log.dateStr)) {
+      oldSeen.add(log.dateStr); // 舊紀錄沒有記是哪個計畫，用名稱比對，同一天只算一次
+      net[log.dateStr] = (net[log.dateStr] || 0) + log.points;
+    }
+  });
+  Object.keys(net).forEach(d => { if (net[d] >= 0) delete net[d]; });
+  return net;
+}
+
+// 泡泡最早是哪一週（回傳那週的星期一）
+function bubbleOriginMonday(plan) {
+  const thisMonday = getMondayOfWeek(new Date());
+  if (plan.fromWeekId) return mondayOfWeekId(plan.fromWeekId);
+  // 改版前就在漂的：先看日任務的日期，再看第一次扣分的前一週
+  let guess = null;
+  const firstTask = planTaskDates(plan.id)[0];
+  const firstDrift = Object.keys(unrefundedDrift(plan)).sort()[0];
+  if (firstTask) guess = getMondayOfWeek(fromDateStr(firstTask));
+  if ((!guess || guess >= thisMonday) && firstDrift) guess = getMondayOfWeek(addDays(fromDateStr(firstDrift), -7));
+  return guess && guess < thisMonday ? guess : addDays(thisMonday, -7);
+}
+
+function batchScore(batch, points, reason, dateStr, extra) {
+  batch.set(db.collection('users').doc(currentUser.uid).collection('scores').doc(), {
+    points, reason, monthStr: dateStr.slice(0, 7), dateStr, ...extra,
+    timestamp: firebase.firestore.FieldValue.serverTimestamp()
+  });
+}
+
+// 把指定日期裡屬於這個計畫的日任務全部勾起來／取消，每個 ±1 分
+function batchSetTasks(batch, planId, dates, done) {
+  const daysCol = db.collection('users').doc(currentUser.uid).collection('days');
+  dates.forEach(d => {
+    const tasks = daysData[d].tasks || [];
+    const changed = tasks.filter(t => t.parentId === planId && !!t.done !== done);
+    if (!changed.length) return;
+    batch.set(daysCol.doc(d), { tasks: tasks.map(t => t.parentId === planId ? { ...t, done } : t) }, { merge: true });
+    changed.forEach(() => batchScore(batch, done ? 1 : -1, done ? '完成分配任務' : '取消任務完成', d));
+  });
+}
+
+// 沒分配日期的計畫，完成的 +1 分記在哪一天
+function planScoreDate(monday) {
+  const today = new Date();
+  return toDateStr(monday.getTime() === getMondayOfWeek(today).getTime() ? today : monday);
+}
+
+async function setPlanDone(plan, done) {
+  const batch = db.batch();
+  const poolRef = db.collection('users').doc(currentUser.uid).collection('pool').doc(plan.id);
+  const withTask = planTaskDates(plan.id);
+  const dates = (plan.assignedDates || []).filter(d => withTask.includes(d));
+  const update = { status: done ? 'completed' : 'pending', assignedDates: dates };
+  if (dates.length) batchSetTasks(batch, plan.id, dates, done);
+  else if (done && !plan.planPointDate) {
+    update.planPointDate = planScoreDate(getMondayOfWeek(anchorDate));
+    batchScore(batch, 1, `完成週計畫「${plan.text}」`, update.planPointDate);
+  }
+  if (!done && plan.planPointDate) {
+    batchScore(batch, -1, `取消週計畫「${plan.text}」完成`, plan.planPointDate);
+    update.planPointDate = null;
+  }
+  batch.update(poolRef, update);
+  await batch.commit();
+}
+
+async function returnBubble(plan) {
+  if (!scoresReady) { alert('分數紀錄還在載入，請等一下再按。'); return; }
+  const monday = bubbleOriginMonday(plan);
+  const sunday = addDays(monday, 6);
+  const from = toDateStr(monday), to = toDateStr(sunday);
+  const label = `${monday.getMonth() + 1}/${monday.getDate()}–${sunday.getMonth() + 1}/${sunday.getDate()}`;
+  const drift = unrefundedDrift(plan);
+  const refund = -Object.values(drift).reduce((a, b) => a + b, 0);
+
+  const allDates = planTaskDates(plan.id);
+  const homeDates = allDates.filter(d => d >= from && d <= to);
+  // 漂走之後又分配、還沒做的日任務已經不需要了
+  const extraDates = allDates.filter(d => d > to && daysData[d].tasks.some(t => t.parentId === plan.id && !t.done));
+
+  if (!confirm(`「${plan.text}」其實早就做完了？\n\n會洄游到 ${label} 那週並標成完成，退回 ${refund} 分。`
+    + (homeDates.length ? '\n那週的日任務會一起打勾。' : '')
+    + (extraDates.length ? '\n之後重新分配、還沒打勾的日任務會移除。' : ''))) return;
+
+  const userRef = db.collection('users').doc(currentUser.uid);
+  const batch = db.batch();
+  const update = { status: 'completed', weekId: getWeekIdentifier(monday), isBubble: false, fromWeekId: null, assignedDates: homeDates };
+  if (homeDates.length) batchSetTasks(batch, plan.id, homeDates, true);
+  else if (!plan.planPointDate) {
+    update.planPointDate = from;
+    batchScore(batch, 1, `完成週計畫「${plan.text}」`, from);
+  }
+  extraDates.forEach(d => batch.set(userRef.collection('days').doc(d), { tasks: daysData[d].tasks.filter(t => t.parentId !== plan.id || t.done) }, { merge: true }));
+  Object.keys(drift).forEach(d => batchScore(batch, -drift[d], `泡泡洄游「${plan.text}」，退回漂流扣分`, d, { planId: plan.id, driftRefund: true }));
+  batch.update(userRef.collection('pool').doc(plan.id), update);
+  await batch.commit();
+  alert(`🐟 已洄游到 ${label} 那週，退回 ${refund} 分。`);
 }
 
 /* （已移除）未完成日任務自動飄到隔天的功能；現在只保留「流向明天」手動按鈕 */
@@ -1782,9 +1914,11 @@ function renderPoolUI() {
 
     div.innerHTML = `
       <div style="display:flex; align-items:flex-start; padding-right:20px;">
-        <div style="flex:1;">
+        <input type="checkbox" class="plan-check" aria-label="完成這個週計畫" ${item.status === 'completed' ? 'checked' : ''}>
+        <div style="flex:1; min-width:0;">
           <span class="pool-item-text" style="${item.status === 'completed' ? 'text-decoration:line-through; color:var(--done);' : ''}">${badgeHtml}${escapeHtml(item.text)}</span>
           ${noteSpanHtml}
+          ${item.isBubble && item.status !== 'completed' ? '<button type="button" class="return-btn" title="當時就做完了，只是忘記打勾">🐟 洄游</button>' : ''}
         </div>
       </div>
       <button class="pool-item-del">×</button>
@@ -1795,6 +1929,16 @@ function renderPoolUI() {
 
     const noteSpanEl = div.querySelector(`#note-pool-${item.id}`);
     noteSpanEl.dataset.rawNote = item.note || ''; enableInlineNoteEdit(noteSpanEl, item.id, 'pool');
+
+    const runPlanAction = async (el, action) => {
+      el.disabled = true;
+      try { await action(); } catch (err) { alert(storeErrorText(err)); }
+      renderPoolUI();
+    };
+    const planCheck = div.querySelector('.plan-check');
+    planCheck.addEventListener('change', () => runPlanAction(planCheck, () => setPlanDone(item, planCheck.checked)));
+    const returnBtn = div.querySelector('.return-btn');
+    if (returnBtn) returnBtn.addEventListener('click', () => runPlanAction(returnBtn, () => returnBubble(item)));
 
     div.querySelector('.confirm-assign-btn').addEventListener('click', async () => {
       const checkedBoxes = div.querySelectorAll('.assign-check:checked');
@@ -1809,7 +1953,9 @@ function renderPoolUI() {
         }
       }
 
-      await db.collection('users').doc(currentUser.uid).collection('pool').doc(item.id).update({ assignedDates: selectedDates });
+      await db.collection('users').doc(currentUser.uid).collection('pool').doc(item.id).update({ assignedDates: selectedDates, ...(selectedDates.length ? { planPointDate: null } : {}) });
+      // 原本直接打勾拿到的 1 分，改由日任務計分
+      if (selectedDates.length && item.planPointDate) await logScoreChange(-1, `週計畫「${item.text}」改為分配到各天`, item.planPointDate);
       for (const chosenDate of selectedDates) {
         await addDistributedTask(chosenDate, item.text, item.color || 'none', item.note || '', item.id);
       }
