@@ -63,6 +63,7 @@
     --banner-bg:#FFF3CD;
     --banner-line:#E6AD12;
     --banner-ink:#664D03;
+    --less:#5B7A57;
     --score-from:#2B2825;
     --score-to:#44403C;
   }
@@ -92,6 +93,7 @@
     --banner-bg:#3D3420;
     --banner-line:#8A6D1F;
     --banner-ink:#EBD28C;
+    --less:#9CC296;
     --score-from:#3A3430;
     --score-to:#4B443E;
   }
@@ -154,6 +156,8 @@
   .nav-row button:hover{background:var(--accent-soft); color:var(--accent);}
   .nav-row .period-label{font-size:16px; font-weight:500; min-width:130px; text-align:center; font-family:'Noto Serif TC',serif;}
   .today-btn{ font-size:11px; color:var(--accent); border:1px solid var(--accent-soft); background:var(--accent-soft); border-radius:999px; padding:3px 11px; cursor:pointer; }
+
+  .nav-row .today-btn { width:auto; height:auto; white-space:nowrap; font-size:12px; color:var(--accent); background:var(--accent-soft); border-radius:999px; padding:5px 12px; }
 
   .week-title-area { display: flex; align-items: center; gap: 8px; background: var(--card); border: 1px solid var(--line); padding: 4px 12px; border-radius: 8px; }
   .week-title-display { font-size: 13.5px; font-weight: 500; color: var(--ink); cursor: pointer; }
@@ -306,9 +310,21 @@
   #app[data-view="expense"] .side-panel, #app[data-view="expense"] #day-detail, #app[data-view="expense"] .week-view-container { display:none !important; }
   #app[data-view="expense"] .workspace-layout { grid-template-columns: 1fr; }
   #app:not([data-view="week"]) .week-title-area { display:none; }
+  #expense-view.shown { display:flex; flex-direction:column; gap:20px; }
   .expense-layout { display:grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap:20px; align-items:start; }
-  .expense-total { font-family:'Noto Serif TC', serif; font-size:26px; font-weight:700; margin-bottom:12px; }
+  .expense-total { font-family:'Noto Serif TC', serif; font-size:30px; font-weight:700; }
+  .expense-compare { font-size:13.5px; margin-top:4px; line-height:1.6; }
+  .expense-compare .muted, .easycard-line { color:var(--muted); font-size:12.5px; }
+  .easycard-line { margin-top:6px; }
+  .more { color:var(--accent); } .less { color:var(--less); }
+  .card-head { display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; margin-bottom:12px; }
+  .card-head h3 { margin-bottom:0; }
+  .seg { display:flex; background:var(--bg); border:1px solid var(--line); border-radius:999px; padding:2px; }
+  .seg button { border:none; background:none; color:var(--muted); font-size:12px; padding:5px 11px; border-radius:999px; cursor:pointer; white-space:nowrap; }
+  .seg button.active { background:var(--ink); color:var(--bg); }
   .expense-chart-box { position:relative; height:260px; width:100%; }
+  .trend-box { position:relative; height:230px; width:100%; }
+  .trend-note { font-size:12.5px; color:var(--muted); margin-top:8px; }
   .expense-empty { color:var(--muted); font-size:13px; font-style:italic; padding:20px 0; text-align:center; }
   .cat-list { display:flex; flex-direction:column; gap:4px; margin-top:16px; }
   .cat-row { display:flex; align-items:center; gap:10px; width:100%; border:1px solid transparent; background:none; color:var(--ink); border-radius:8px; padding:9px 10px; font-size:13.5px; cursor:pointer; text-align:left; }
@@ -316,6 +332,8 @@
   .cat-row.active { background:var(--soft); border-color:var(--accent); }
   .cat-row .swatch { width:12px; height:12px; border-radius:3px; flex-shrink:0; }
   .cat-row .amt { margin-left:auto; font-weight:500; }
+  .cat-row .delta { width:74px; text-align:right; font-size:12px; color:var(--muted); }
+  .cat-row .delta.more { color:var(--accent); } .cat-row .delta.less { color:var(--less); }
   .cat-row .pct { width:42px; text-align:right; color:var(--muted); font-size:12px; }
   .cat-summary { font-size:13px; color:var(--muted); margin-bottom:10px; }
   .cat-entry { display:flex; align-items:baseline; gap:12px; padding:10px 2px; border-top:1px solid var(--line); font-size:13.5px; }
@@ -323,6 +341,46 @@
   .cat-entry .what { flex:1; min-width:0; word-break:break-word; }
   .cat-entry .what.blank { color:var(--muted); font-style:italic; }
   .cat-entry .price { font-weight:500; color:var(--accent); }
+  .cat-entry.uncounted .price { color:var(--muted); }
+  .mini-tag { display:inline-block; font-size:10.5px; color:var(--muted); background:var(--chip); border-radius:4px; padding:1px 5px; margin-left:6px; white-space:nowrap; font-style:normal; }
+  .accounting-badge.uncounted { color:var(--muted); }
+
+  /* 自動記帳 */
+  .text-btn { border:1px solid var(--line); background:var(--card); color:var(--ink); border-radius:6px; font-size:12px; padding:5px 10px; cursor:pointer; }
+  .auto-row { display:flex; align-items:center; gap:8px 12px; flex-wrap:wrap; padding:11px 2px; border-top:1px solid var(--line); font-size:13.5px; }
+  .auto-row .info { flex:1; min-width:170px; }
+  .auto-row .sub { font-size:12px; color:var(--muted); margin-top:2px; }
+  .auto-row.paused .info, .auto-row.paused .price { opacity:.55; }
+  .auto-row .price { font-weight:500; }
+  .auto-row .btns { display:flex; gap:6px; }
+  .auto-form { display:grid; grid-template-columns:repeat(auto-fit, minmax(130px,1fr)); gap:10px; background:var(--bg); border:1px solid var(--line); border-radius:10px; padding:12px; margin-bottom:12px; }
+  .auto-form[hidden] { display:none; }
+  .auto-form label { font-size:12px; color:var(--muted); display:flex; flex-direction:column; gap:4px; }
+  .auto-form input, .auto-form select { border:1px solid var(--line); border-radius:6px; padding:8px; font-size:13.5px; outline:none; width:100%; }
+  .auto-form .actions { grid-column:1/-1; display:flex; gap:8px; justify-content:flex-end; }
+  .primary-btn { border:none; background:var(--ink); color:var(--bg); border-radius:6px; padding:7px 16px; font-size:13px; cursor:pointer; }
+  .error-line { color:var(--accent); font-size:12.5px; line-height:1.6; }
+  .error-line:empty { display:none; }
+
+  /* 流水帳照片 */
+  .photo-head { display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin-top:12px; }
+  .photo-head .status { font-size:12px; color:var(--muted); }
+  .photo-grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(170px,1fr)); gap:12px; margin-top:12px; }
+  .photo-grid:empty { display:none; }
+  .photo-item { position:relative; min-width:0; }
+  .photo-item .thumb { display:block; width:100%; aspect-ratio:1/1; padding:0; border:none; border-radius:10px; overflow:hidden; background:var(--chip); cursor:zoom-in; }
+  .photo-item img { width:100%; height:100%; object-fit:cover; display:block; }
+  .photo-item .del { position:absolute; top:6px; right:6px; width:28px; height:28px; border:none; border-radius:50%; background:rgba(0,0,0,.55); color:#fff; font-size:16px; line-height:1; cursor:pointer; }
+  .photo-item input { width:100%; border:none; border-bottom:1px solid transparent; background:transparent; font-size:12.5px; padding:6px 2px; outline:none; }
+  .photo-item input:focus { border-bottom-color:var(--accent); }
+  #lightbox { position:fixed; inset:0; z-index:150; background:rgba(0,0,0,.92); display:flex; flex-direction:column; align-items:center; justify-content:center; padding:56px 12px 24px; }
+  #lightbox[hidden] { display:none; }
+  #lightbox img { max-width:100%; max-height:calc(100% - 60px); object-fit:contain; }
+  #lightbox .cap { color:#fff; font-size:14px; margin-top:12px; min-height:20px; text-align:center; }
+  #lightbox button { position:absolute; border:none; background:rgba(255,255,255,.14); color:#fff; width:42px; height:42px; border-radius:50%; font-size:22px; line-height:1; cursor:pointer; }
+  #lightbox .lb-close { top:12px; right:12px; } #lightbox .lb-prev { left:12px; top:50%; } #lightbox .lb-next { right:12px; top:50%; }
+  @media (max-width:560px){ .photo-grid { grid-template-columns:repeat(2, minmax(0,1fr)); } .cat-row { gap:8px; padding:9px 6px; } .cat-row .delta { width:64px; } .cat-row .pct { width:34px; } }
+
   @media (max-width:760px){ .expense-layout { grid-template-columns: 1fr; } }
 
   @media (max-width:1024px){ .workspace-layout { grid-template-columns: 1fr; } .week-kanban { grid-template-columns: repeat(4, 1fr); } }
@@ -437,10 +495,18 @@
 
       <!-- 💲 花費頁 -->
       <div id="expense-view">
+        <div class="panel-card">
+          <h3>本月總額 💲</h3>
+          <div class="expense-total" id="expense-total"></div>
+          <div class="expense-compare" id="expense-compare"></div>
+          <div class="easycard-line" id="easycard-line"></div>
+        </div>
         <div class="expense-layout">
           <div class="panel-card">
-            <h3>當月花費比例 💲</h3>
-            <div class="expense-total" id="expense-total"></div>
+            <div class="card-head">
+              <h3>當月花費比例</h3>
+              <div class="seg" id="group-seg"><button type="button" data-group="category">依類別</button><button type="button" data-group="pay">依付款方式</button></div>
+            </div>
             <div class="expense-chart-box" id="expense-chart-box"><canvas id="monthly-expense-chart"></canvas></div>
             <div class="expense-empty" id="no-chart-data" style="display:none;">這個月還沒有任何記帳唷！</div>
             <div class="cat-list" id="cat-list"></div>
@@ -450,6 +516,27 @@
             <div class="cat-summary" id="cat-summary"></div>
             <div id="cat-entries"></div>
           </div>
+        </div>
+        <div class="panel-card">
+          <div class="card-head">
+            <h3 id="trend-title">歷月趨勢</h3>
+            <div class="seg" id="range-seg"><button type="button" data-range="3">3 個月</button><button type="button" data-range="6">6 個月</button><button type="button" data-range="12">12 個月</button><button type="button" data-range="all">全部</button></div>
+          </div>
+          <div class="trend-box"><canvas id="trend-chart"></canvas></div>
+          <div class="trend-note" id="trend-note"></div>
+        </div>
+        <div class="panel-card">
+          <div class="card-head"><h3>自動記帳</h3><button type="button" class="text-btn" id="auto-add-btn">＋ 新增</button></div>
+          <form class="auto-form" id="auto-form" hidden>
+            <label>名稱<input id="auto-name" maxlength="40" placeholder="例如：房租" required></label>
+            <label>金額<input id="auto-amount" type="number" inputmode="numeric" min="1" step="1" required></label>
+            <label>每月幾號<input id="auto-day" type="number" inputmode="numeric" min="1" max="31" step="1" required></label>
+            <label>類別<select id="auto-category"></select></label>
+            <label>付款方式<select id="auto-pay"></select></label>
+            <div class="actions"><button type="button" class="text-btn" id="auto-cancel">取消</button><button type="submit" class="primary-btn" id="auto-save">儲存</button></div>
+          </form>
+          <div class="error-line" id="auto-error"></div>
+          <div id="auto-list"></div>
         </div>
       </div>
     </div>
@@ -494,12 +581,16 @@
             <option value="打扮">打扮</option>
             <option value="休閒">休閒</option>
             <option value="課業">課業</option>
+            <option value="定期定額">定期定額</option>
+            <option value="悠遊卡">悠遊卡</option>
             <option value="其他">其他</option>
           </select>
-          <input type="text" id="ledger-note" placeholder="買了什麼？" style="flex:1.5;">
+          <select id="ledger-pay" aria-label="付款方式"></select>
+          <input type="text" id="ledger-note" placeholder="買了什麼？" style="flex:1.5; min-width:110px;">
           <input type="number" id="ledger-amount" placeholder="多少？" min="0" style="width:80px;" oninput="this.value=this.value.replace(/[^0-9]/g,'')">
           <button id="add-ledger-btn">記帳</button>
         </div>
+        <div id="ledger-pay-hint" style="display:none; font-size:11.5px; color:var(--muted); margin:-4px 0 10px;">用悠遊卡付的只做紀錄，不計入總額。</div>
         <div class="ledger-list" id="ledger-list"></div>
       </div>
 
@@ -507,9 +598,23 @@
         <h4>📓流水帳</h4>
         <textarea id="diary-textarea" placeholder="今天如何···"></textarea>
         <div class="save-indicator" id="save-indicator"></div>
+        <div class="photo-head">
+          <button type="button" class="text-btn" id="photo-add-btn">📷 加照片</button>
+          <input type="file" id="photo-input" accept="image/*" multiple style="display:none;">
+          <span class="status" id="photo-status"></span>
+        </div>
+        <div class="error-line" id="photo-error"></div>
+        <div class="photo-grid" id="photo-grid"></div>
       </div>
     </div>
   </div>
+
+<div id="lightbox" role="dialog" aria-modal="true" aria-label="照片" hidden>
+  <img alt=""><div class="cap"></div>
+  <button type="button" class="lb-close" aria-label="關閉">×</button>
+  <button type="button" class="lb-prev" aria-label="上一張">‹</button>
+  <button type="button" class="lb-next" aria-label="下一張">›</button>
+</div>
 
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
@@ -547,7 +652,15 @@ let globalPool = [];
 let scoreLogs = [];               
 let selectedPoolColor = 'none';
 let expenseChart = null;
-let selectedCategory = null;      // 花費頁目前點選的類別
+let selectedKey = null;           // 花費頁目前點選的類別或付款方式
+let expenseGroup = 'category';    // 'category' 或 'pay'
+let trendRange = '6';
+let trendChart = null;
+let autoRules = [];
+let unsubscribeAuto = null;
+let unsubscribePhotos = null;
+let photosDateStr = null;
+let photos = [];
 let editingWeekId = null;         // 正在命名的是哪一週
 let pendingMonthGoal = null;      // 尚未寫入的本月目標 { monthStr, goal }
 
@@ -596,6 +709,13 @@ function addMonths(d, n){
   date.setDate(Math.min(day, lastDay));
   return date;
 }
+
+/* 付款方式：用悠遊卡付的只做紀錄，不計入任何總額（加值時已經算過） */
+const PAY_METHODS = ['LINE Pay', '悠遊卡', '悠遊付', '現金', '刷卡', '轉帳', '電子支付'];
+const UNCOUNTED_PAY = '悠遊卡';
+function isCounted(item) { return item.pay !== UNCOUNTED_PAY; }
+function sumLedger(ledger) { return ledger.reduce((s, item) => s + (isCounted(item) ? (item.amount || 0) : 0), 0); }
+
 function escapeHtml(str) { if (!str) return ''; const div = document.createElement('div'); div.textContent = str; return div.innerHTML; }
 
 /* ============================================================
@@ -632,7 +752,7 @@ function updateGlobalStatsUI() {
 
   Object.keys(daysData).forEach(dStr => {
     const dayLedger = daysData[dStr].ledger || [];
-    const dayTotal = dayLedger.reduce((s, item) => s + (item.amount || 0), 0);
+    const dayTotal = sumLedger(dayLedger);
     
     if (weekDates.includes(dStr)) weeklyExpenseSum += dayTotal;
     if (dStr.startsWith(currentMonthStr)) monthlyExpenseSum += dayTotal;
@@ -641,120 +761,521 @@ function updateGlobalStatsUI() {
   document.getElementById('expense-summary-display').textContent = `$${weeklyExpenseSum} / $${monthlyExpenseSum}`;
 }
 
-/* 🍰 花費頁：圓餅圖 + 類別明細 */
+/* 🍰 花費頁：同期比較、圓餅圖、明細、歷月趨勢 */
 const CATEGORY_COLORS = {
   '三餐':'#B87D73', '消夜':'#5F6F86', '手搖':'#C2A675', '飲料':'#6FA3A0', '零食':'#D99A6C',
-  '生活':'#8A9A86', '打扮':'#C58FA6', '休閒':'#9E8EAD', '課業':'#7A5C4F', '其他':'#A8A6A0'
+  '生活':'#8A9A86', '打扮':'#C58FA6', '休閒':'#9E8EAD', '課業':'#7A5C4F', '其他':'#A8A6A0',
+  '定期定額':'#4A7C8A', '悠遊卡':'#8FB4D1'
 };
-function categoryColor(cat) { return CATEGORY_COLORS[cat] || '#A8A6A0'; }
+const PAY_COLORS = {
+  'LINE Pay':'#7FA37A', '悠遊卡':'#8FB4D1', '悠遊付':'#4A7C8A', '現金':'#C2A675',
+  '刷卡':'#B87D73', '轉帳':'#9E8EAD', '電子支付':'#D99A6C', '未記錄':'#A8A6A0'
+};
+function keyOf(item) { return expenseGroup === 'pay' ? (item.pay || '未記錄') : (item.category || '其他'); }
+function keyColor(key) { return (expenseGroup === 'pay' ? PAY_COLORS : CATEGORY_COLORS)[key] || '#A8A6A0'; }
+function isUncountedKey(key) { return expenseGroup === 'pay' && key === UNCOUNTED_PAY; }
+function money(n) { return '$' + n.toLocaleString('en-US'); }
+function cssVar(name) { return getComputedStyle(document.documentElement).getPropertyValue(name).trim(); }
 function percentText(amount, total) {
+  if (!total || !amount) return '0%';
   const p = amount / total * 100;
   return p < 1 ? '<1%' : `${Math.round(p)}%`;
 }
+function ledgerTags(item) {
+  let html = '';
+  if (item.pay) html += `<span class="mini-tag">${escapeHtml(item.pay)}${isCounted(item) ? '' : '・不計入'}</span>`;
+  if (item.auto) html += '<span class="mini-tag">自動</span>';
+  return html;
+}
 
-function selectCategory(cat) {
-  selectedCategory = selectedCategory === cat ? null : cat;
+// 某個月 1 號到 maxDay 的所有花費，日期新的在前
+function monthEntries(monthStr, maxDay = 31) {
+  const list = [];
+  Object.keys(daysData).filter(d => d.startsWith(monthStr + '-') && Number(d.slice(8)) <= maxDay).sort().reverse()
+    .forEach(dateStr => (daysData[dateStr].ledger || []).forEach(item => list.push({ dateStr, item })));
+  return list;
+}
+function groupTotals(entries) {
+  const totals = {};
+  entries.forEach(({ item }) => {
+    const key = keyOf(item);
+    totals[key] = (totals[key] || 0) + (isCounted(item) || isUncountedKey(key) ? (item.amount || 0) : 0);
+  });
+  return totals;
+}
+function countedTotal(entries) { return sumLedger(entries.map(e => e.item)); }
+
+function deltaHtml(diff, cls = '') {
+  if (diff > 0) return `<span class="${cls} more">▲ ${money(diff)}</span>`;
+  if (diff < 0) return `<span class="${cls} less">▼ ${money(-diff)}</span>`;
+  return `<span class="${cls}">持平</span>`;
+}
+
+function selectKey(key) {
+  selectedKey = selectedKey === key ? null : key;
   renderExpenseView();
-  if (selectedCategory && window.matchMedia('(max-width:760px)').matches) {
+  if (selectedKey && window.matchMedia('(max-width:760px)').matches) {
     document.getElementById('cat-detail').scrollIntoView({ behavior:'smooth', block:'start' });
   }
 }
 
 function renderExpenseView() {
   const monthStr = toMonthStr(anchorDate);
+  const today = new Date();
+  const thisMonthStr = toMonthStr(today);
+  const isFuture = monthStr > thisMonthStr;
+  // 看本月：兩個月都只算 1 號到今天；看過去的月份：比整個月
+  const cutoff = monthStr === thisMonthStr ? today.getDate() : 31;
+  const prevDate = addMonths(anchorDate, -1);
+  const prevMonthStr = toMonthStr(prevDate);
+  const prevLastDay = new Date(prevDate.getFullYear(), prevDate.getMonth() + 1, 0).getDate();
+
   document.getElementById('period-label').textContent = `${anchorDate.getFullYear()}年 ${pad2(anchorDate.getMonth() + 1)}月`;
+  document.querySelectorAll('#group-seg button').forEach(b => b.classList.toggle('active', b.dataset.group === expenseGroup));
+  document.querySelectorAll('#range-seg button').forEach(b => b.classList.toggle('active', b.dataset.range === trendRange));
 
-  const byCategory = {};
-  Object.keys(daysData).filter(dStr => dStr.startsWith(monthStr)).sort().reverse().forEach(dStr => {
-    (daysData[dStr].ledger || []).forEach(item => {
-      const cat = item.category || '其他';
-      if (!byCategory[cat]) byCategory[cat] = { total: 0, entries: [] };
-      byCategory[cat].total += item.amount || 0;
-      byCategory[cat].entries.push({ dateStr: dStr, note: item.note || '', amount: item.amount || 0 });
-    });
-  });
+  const entries = monthEntries(monthStr);
+  const samePeriod = monthEntries(monthStr, cutoff);
+  const prevPeriod = monthEntries(prevMonthStr, cutoff);
+  const total = countedTotal(entries);
+  const totals = groupTotals(entries);
+  const curSame = groupTotals(samePeriod);
+  const prevSame = isFuture ? {} : groupTotals(prevPeriod);
 
-  const cats = Object.keys(byCategory).sort((a, b) => byCategory[b].total - byCategory[a].total);
-  const total = cats.reduce((sum, c) => sum + byCategory[c].total, 0);
-  if (selectedCategory && !byCategory[selectedCategory]) selectedCategory = null;
+  // 總額與同期比較
+  document.getElementById('expense-total').textContent = money(total);
+  const compareEl = document.getElementById('expense-compare');
+  const prevTotal = countedTotal(prevPeriod);
+  const rangeText = `${prevDate.getMonth() + 1}/1–${prevDate.getMonth() + 1}/${Math.min(cutoff, prevLastDay)}`;
+  const periodName = cutoff === 31 ? '前一個月' : '上月同期';
+  if (isFuture) compareEl.innerHTML = '<span class="muted">這個月還沒到，先不比較。</span>';
+  else if (!prevTotal) compareEl.innerHTML = `<span class="muted">${periodName}（${rangeText}）沒有花費紀錄，還不能比較。</span>`;
+  else {
+    const diff = countedTotal(samePeriod) - prevTotal;
+    const pct = Math.round(Math.abs(diff) / prevTotal * 100);
+    compareEl.innerHTML = (diff === 0 ? `和${periodName}一樣` : `比${periodName}<span class="${diff > 0 ? 'more' : 'less'}">${diff > 0 ? '多' : '少'} ${money(Math.abs(diff))}（${diff > 0 ? '+' : '−'}${pct}%）</span>`)
+      + ` <span class="muted">${rangeText} 共 ${money(prevTotal)}</span>`;
+  }
+  const easy = entries.filter(e => !isCounted(e.item)).reduce((s, e) => s + (e.item.amount || 0), 0);
+  document.getElementById('easycard-line').textContent = easy ? `另外用悠遊卡付了 ${money(easy)}，不計入總額` : '';
 
-  document.getElementById('expense-total').textContent = `$${total}`;
-  document.getElementById('no-chart-data').style.display = cats.length ? 'none' : 'block';
-  document.getElementById('expense-chart-box').style.display = cats.length ? 'block' : 'none';
-  document.getElementById('cat-detail').style.display = cats.length ? 'block' : 'none';
+  // 清單：這個月有的、上月同期有的，以及目前點選的
+  const keySet = new Set([...Object.keys(totals), ...Object.keys(prevSame).filter(k => prevSame[k] > 0)]);
+  if (selectedKey) keySet.add(selectedKey);
+  const keys = [...keySet].sort((a, b) => (isUncountedKey(a) - isUncountedKey(b)) || (totals[b] || 0) - (totals[a] || 0));
+  const chartKeys = keys.filter(k => (totals[k] || 0) > 0 && !isUncountedKey(k));
+
+  document.getElementById('no-chart-data').style.display = entries.length ? 'none' : 'block';
+  document.getElementById('expense-chart-box').style.display = chartKeys.length ? 'block' : 'none';
+  document.getElementById('cat-detail').style.display = keys.length ? 'block' : 'none';
 
   const listEl = document.getElementById('cat-list');
   listEl.innerHTML = '';
-  cats.forEach(cat => {
+  keys.forEach(key => {
     const row = document.createElement('button');
     row.type = 'button';
-    row.className = 'cat-row' + (cat === selectedCategory ? ' active' : '');
-    row.setAttribute('aria-pressed', cat === selectedCategory);
-    row.innerHTML = `<span class="swatch" style="background:${categoryColor(cat)}"></span><span>${escapeHtml(cat)}</span><span class="amt">$${byCategory[cat].total}</span><span class="pct">${percentText(byCategory[cat].total, total)}</span>`;
-    row.addEventListener('click', () => selectCategory(cat));
+    row.className = 'cat-row' + (key === selectedKey ? ' active' : '');
+    row.setAttribute('aria-pressed', key === selectedKey);
+    const delta = isFuture || !prevTotal ? '' : !curSame[key] && !prevSame[key] ? '<span class="delta"></span>' : deltaHtml((curSame[key] || 0) - (prevSame[key] || 0), 'delta');
+    row.innerHTML = `<span class="swatch" style="background:${keyColor(key)}"></span><span>${escapeHtml(key)}${isUncountedKey(key) ? '<span class="mini-tag">不計入</span>' : ''}</span><span class="amt">${money(totals[key] || 0)}</span>${delta}<span class="pct">${isUncountedKey(key) ? '' : percentText(totals[key], total)}</span>`;
+    row.addEventListener('click', () => selectKey(key));
     listEl.appendChild(row);
   });
 
-  renderCategoryDetail(selectedCategory ? byCategory[selectedCategory] : null, total);
-  drawExpenseChart(cats, byCategory, total);
+  renderKeyDetail(entries, totals, total);
+  drawExpenseChart(chartKeys, totals);
+  drawTrendChart();
 }
 
-function renderCategoryDetail(group, total) {
+function renderKeyDetail(entries, totals, total) {
   const titleEl = document.getElementById('cat-detail-title');
   const summaryEl = document.getElementById('cat-summary');
   const entriesEl = document.getElementById('cat-entries');
   entriesEl.innerHTML = '';
-  if (!group) {
+  if (!selectedKey) {
     titleEl.textContent = '花費明細';
-    summaryEl.textContent = '點圓餅圖或類別，看看每一筆花在哪。';
+    summaryEl.textContent = '點圓餅圖或下方的項目，看看每一筆花在哪。';
     return;
   }
-  titleEl.textContent = selectedCategory;
-  summaryEl.textContent = `共 ${group.entries.length} 筆，小計 $${group.total}，占本月 ${percentText(group.total, total)}`;
-  group.entries.forEach(entry => {
-    const d = fromDateStr(entry.dateStr);
+  const mine = entries.filter(({ item }) => keyOf(item) === selectedKey);
+  titleEl.textContent = selectedKey;
+  if (!mine.length) { summaryEl.textContent = '這個月沒有這項花費。'; return; }
+  summaryEl.textContent = `共 ${mine.length} 筆，小計 ${money(totals[selectedKey])}` + (isUncountedKey(selectedKey) ? '，不計入總額' : `，占本月 ${percentText(totals[selectedKey], total)}`);
+  mine.forEach(({ dateStr, item }) => {
+    const d = fromDateStr(dateStr);
     const row = document.createElement('div');
-    row.className = 'cat-entry';
-    row.innerHTML = `<span class="date">${pad2(d.getMonth() + 1)}/${pad2(d.getDate())} ${WEEKDAY_LABELS_SHORT[(d.getDay() + 6) % 7]}</span><span class="what${entry.note ? '' : ' blank'}">${entry.note ? escapeHtml(entry.note) : '沒寫買了什麼'}</span><span class="price">$${entry.amount}</span>`;
+    row.className = 'cat-entry' + (isCounted(item) ? '' : ' uncounted');
+    const extra = expenseGroup === 'pay' ? `<span class="mini-tag">${escapeHtml(item.category || '其他')}</span>${item.auto ? '<span class="mini-tag">自動</span>' : ''}` : ledgerTags(item);
+    row.innerHTML = `<span class="date">${pad2(d.getMonth() + 1)}/${pad2(d.getDate())} ${WEEKDAY_LABELS_SHORT[(d.getDay() + 6) % 7]}</span><span class="what${item.note ? '' : ' blank'}">${item.note ? escapeHtml(item.note) : '沒寫買了什麼'}${extra}</span><span class="price">${money(item.amount || 0)}</span>`;
     entriesEl.appendChild(row);
   });
 }
 
-function drawExpenseChart(cats, byCategory, total) {
-  if (cats.length === 0 || typeof Chart === 'undefined') {
+function drawExpenseChart(keys, totals) {
+  if (keys.length === 0 || typeof Chart === 'undefined') {
     if (expenseChart) { expenseChart.destroy(); expenseChart = null; }
     return;
   }
   const dataset = {
-    data: cats.map(c => byCategory[c].total),
-    backgroundColor: cats.map(categoryColor),
-    offset: cats.map(c => c === selectedCategory ? 18 : 0),
+    data: keys.map(k => totals[k]),
+    backgroundColor: keys.map(keyColor),
+    offset: keys.map(k => k === selectedKey ? 18 : 0),
     borderWidth: 2,
-    borderColor: getComputedStyle(document.documentElement).getPropertyValue('--card').trim()
+    borderColor: cssVar('--card')
   };
   if (expenseChart) {
-    expenseChart.data.labels = cats;
+    expenseChart.data.labels = keys;
     Object.assign(expenseChart.data.datasets[0], dataset);
     expenseChart.update();
     return;
   }
   expenseChart = new Chart(document.getElementById('monthly-expense-chart'), {
     type: 'pie',
-    data: { labels: cats, datasets: [dataset] },
+    data: { labels: keys, datasets: [dataset] },
     options: {
       responsive: true,
       maintainAspectRatio: false,
       animation: { duration: 300 },
       layout: { padding: 12 },
-      onClick: (evt, elements, chart) => { if (elements.length) selectCategory(chart.data.labels[elements[0].index]); },
+      onClick: (evt, elements, chart) => { if (elements.length) selectKey(chart.data.labels[elements[0].index]); },
       onHover: (evt, elements) => { evt.native.target.style.cursor = elements.length ? 'pointer' : 'default'; },
+      plugins: { legend: { display: false }, tooltip: { callbacks: { label: ctx => ` ${money(ctx.parsed)}` } } }
+    }
+  });
+}
+
+/* 📈 歷月趨勢：平常是總額，點了某一項就只看那一項 */
+function trendMonths() {
+  const now = new Date();
+  const end = new Date(now.getFullYear(), now.getMonth(), 1);
+  let count = Number(trendRange);
+  if (trendRange === 'all') {
+    const first = Object.keys(daysData).filter(d => (daysData[d].ledger || []).length).sort()[0];
+    const f = first ? fromDateStr(first) : end;
+    count = Math.max(1, (end.getFullYear() - f.getFullYear()) * 12 + end.getMonth() - f.getMonth() + 1);
+  }
+  return Array.from({ length: count }, (_, i) => toMonthStr(addMonths(end, i - count + 1)));
+}
+
+function drawTrendChart() {
+  const months = trendMonths();
+  const values = months.map(m => {
+    const entries = monthEntries(m);
+    return selectedKey ? (groupTotals(entries)[selectedKey] || 0) : countedTotal(entries);
+  });
+  document.getElementById('trend-title').textContent = `歷月趨勢：${selectedKey || '總額'}`;
+
+  const nowStr = toMonthStr(new Date());
+  const past = values.filter((v, i) => months[i] !== nowStr && v > 0);
+  document.getElementById('trend-note').textContent =
+    (past.length ? `有花費的月份平均 ${money(Math.round(past.reduce((a, b) => a + b, 0) / past.length))}（不含還沒結束的本月）。` : '過去的月份還沒有紀錄。') + '點長條可以跳到那個月。';
+  if (typeof Chart === 'undefined') return;
+
+  const base = selectedKey ? keyColor(selectedKey) : cssVar('--accent');
+  const anchorStr = toMonthStr(anchorDate);
+  const labels = months.map(m => { const [y, mo] = m.split('-'); return [`${Number(mo)}月`, y]; });
+  const colors = months.map(m => m === anchorStr ? base : base + '73');
+  if (trendChart) trendChart.destroy();
+  trendChart = new Chart(document.getElementById('trend-chart'), {
+    type: 'bar',
+    data: { labels, datasets: [{ data: values, backgroundColor: colors, borderRadius: 4, maxBarThickness: 48 }] },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      animation: false,
+      interaction: { mode: 'index', intersect: false },
+      onClick: (evt, elements) => {
+        if (!elements.length) return;
+        const [y, m] = months[elements[0].index].split('-').map(Number);
+        anchorDate = new Date(y, m - 1, 1);
+        if (months[elements[0].index] === nowStr) anchorDate = new Date();
+        setTimeout(refreshAll, 0); // 等圖表處理完這次點擊再重畫
+      },
+      onHover: (evt, elements) => { evt.native.target.style.cursor = elements.length ? 'pointer' : 'default'; },
+      scales: {
+        x: { grid: { display: false }, border: { color: cssVar('--line') }, ticks: { color: cssVar('--muted') } },
+        y: { beginAtZero: true, border: { display: false }, grid: { color: cssVar('--line') }, ticks: { color: cssVar('--muted'), maxTicksLimit: 5, precision: 0, callback: v => money(v) } }
+      },
       plugins: {
         legend: { display: false },
-        tooltip: { callbacks: { label: ctx => ` $${ctx.parsed}` } }
+        tooltip: { displayColors: false, callbacks: {
+          title: items => months[items[0].dataIndex].replace('-', '年') + '月' + (months[items[0].dataIndex] === nowStr ? '（到目前）' : ''),
+          label: ctx => money(ctx.parsed.y),
+          afterLabel: ctx => {
+            if (ctx.dataIndex === 0) return '';
+            const diff = values[ctx.dataIndex] - values[ctx.dataIndex - 1];
+            return diff === 0 ? '和前一個月一樣' : `比前一個月${diff > 0 ? '多' : '少'} ${money(Math.abs(diff))}`;
+          }
+        } }
       }
     }
   });
 }
+
+document.querySelectorAll('#group-seg button').forEach(b => b.addEventListener('click', () => {
+  if (expenseGroup === b.dataset.group) return;
+  expenseGroup = b.dataset.group; selectedKey = null; renderExpenseView();
+}));
+document.querySelectorAll('#range-seg button').forEach(b => b.addEventListener('click', () => {
+  trendRange = b.dataset.range; writePref('trendRange', trendRange); renderExpenseView();
+}));
+if (['3', '6', '12', 'all'].includes(readPref('trendRange'))) trendRange = readPref('trendRange');
+
+/* 付款方式選單，記住上次選的 */
+const ledgerPaySelect = document.getElementById('ledger-pay');
+ledgerPaySelect.innerHTML = PAY_METHODS.map(p => `<option value="${p}">${p}</option>`).join('');
+ledgerPaySelect.value = PAY_METHODS.includes(readPref('lastPay')) ? readPref('lastPay') : '現金';
+function updatePayHint() { document.getElementById('ledger-pay-hint').style.display = ledgerPaySelect.value === UNCOUNTED_PAY ? 'block' : 'none'; }
+ledgerPaySelect.addEventListener('change', () => { writePref('lastPay', ledgerPaySelect.value); updatePayHint(); });
+updatePayHint();
+
+function storeErrorText(err) {
+  return err && err.code === 'permission-denied'
+    ? 'Firebase 的權限規則擋住了，需要到 Firestore 的「規則」頁調整。'
+    : '沒有成功，請檢查網路後再試一次。';
+}
+
+/* ============================================================
+   🔁 自動記帳：打開 app 時，把到期的補記在正確日期
+   ============================================================ */
+function autoCol() { return db.collection('users').doc(currentUser.uid).collection('autoRules'); }
+function yesterdayStr() { return toDateStr(addDays(new Date(), -1)); }
+
+// afterStr 之後、untilStr 以前，這條規則該記的日期；lastYm 以前的月份已處理過
+function dueDates(rule, untilStr) {
+  const out = [];
+  const start = fromDateStr(rule.doneThrough);
+  for (let d = new Date(start.getFullYear(), start.getMonth(), 1); toDateStr(d) <= untilStr; d = addMonths(d, 1)) {
+    const lastDay = new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate();
+    const due = toDateStr(new Date(d.getFullYear(), d.getMonth(), Math.min(rule.day, lastDay)));
+    if (due > rule.doneThrough && due <= untilStr && due.slice(0, 7) > (rule.lastYm || '')) out.push(due);
+  }
+  return out;
+}
+function nextDue(rule) { return dueDates(rule, toDateStr(addMonths(new Date(), 3)))[0]; }
+
+let autoRunning = false, autoAgain = false;
+async function runAutoLedger() {
+  if (!currentUser) return;
+  if (autoRunning) { autoAgain = true; return; }
+  autoRunning = true;
+  try {
+    const todayStr = toDateStr(new Date());
+    const daysCol = db.collection('users').doc(currentUser.uid).collection('days');
+    for (const { id } of autoRules.filter(r => !r.paused && dueDates(r, todayStr).length)) {
+      // 用 transaction，手機和電腦同時開也不會重複記
+      await db.runTransaction(async tx => {
+        const ruleRef = autoCol().doc(id);
+        const snap = await tx.get(ruleRef);
+        if (!snap.exists) return;
+        const rule = snap.data();
+        const dates = rule.paused ? [] : dueDates(rule, todayStr);
+        if (!dates.length) return;
+        const daySnaps = [];
+        for (const d of dates) daySnaps.push(await tx.get(daysCol.doc(d)));
+        dates.forEach((d, i) => {
+          const ledger = (daySnaps[i].exists && daySnaps[i].data().ledger) || [];
+          const itemId = `auto_${id}_${d.slice(0, 7)}`;
+          if (ledger.some(x => x.id === itemId)) return;
+          tx.set(daysCol.doc(d), { ledger: [...ledger, { id: itemId, category: rule.category, note: rule.name, amount: rule.amount, pay: rule.pay, auto: true }] }, { merge: true });
+        });
+        tx.update(ruleRef, { doneThrough: todayStr, lastYm: dates[dates.length - 1].slice(0, 7) });
+      });
+    }
+  } catch (err) {
+    console.warn('自動記帳稍後再試', err); // 例如離線，下次打開會補
+  }
+  autoRunning = false;
+  if (autoAgain) { autoAgain = false; runAutoLedger(); }
+}
+document.addEventListener('visibilitychange', () => { if (!document.hidden) runAutoLedger(); });
+
+let editingRuleId = null;
+const autoForm = document.getElementById('auto-form');
+document.getElementById('auto-category').innerHTML = document.getElementById('ledger-category').innerHTML;
+document.getElementById('auto-pay').innerHTML = ledgerPaySelect.innerHTML;
+
+function openAutoForm(rule) {
+  editingRuleId = rule ? rule.id : null;
+  document.getElementById('auto-name').value = rule ? rule.name : '';
+  document.getElementById('auto-amount').value = rule ? rule.amount : '';
+  document.getElementById('auto-day').value = rule ? rule.day : '';
+  document.getElementById('auto-category').value = rule ? rule.category : '定期定額';
+  document.getElementById('auto-pay').value = rule ? rule.pay : '轉帳';
+  document.getElementById('auto-error').textContent = '';
+  autoForm.hidden = false;
+  document.getElementById('auto-name').focus();
+}
+async function autoAction(fn) {
+  const errEl = document.getElementById('auto-error');
+  errEl.textContent = '';
+  try { await fn(); await runAutoLedger(); return true; } catch (err) { errEl.textContent = storeErrorText(err); return false; }
+}
+document.getElementById('auto-add-btn').addEventListener('click', () => openAutoForm(null));
+document.getElementById('auto-cancel').addEventListener('click', () => { autoForm.hidden = true; });
+autoForm.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const data = {
+    name: document.getElementById('auto-name').value.trim(),
+    amount: parseInt(document.getElementById('auto-amount').value, 10),
+    day: parseInt(document.getElementById('auto-day').value, 10),
+    category: document.getElementById('auto-category').value,
+    pay: document.getElementById('auto-pay').value
+  };
+  if (!data.name || !(data.amount > 0) || !(data.day >= 1 && data.day <= 31)) return;
+  const saveBtn = document.getElementById('auto-save');
+  saveBtn.disabled = true;
+  const ok = await autoAction(() => editingRuleId
+    ? autoCol().doc(editingRuleId).update(data)
+    : autoCol().add({ ...data, paused: false, doneThrough: yesterdayStr(), lastYm: '', createdAt: Date.now() }));
+  saveBtn.disabled = false;
+  if (ok) autoForm.hidden = true;
+});
+
+function renderAutoRules() {
+  const listEl = document.getElementById('auto-list');
+  listEl.innerHTML = '';
+  if (!autoRules.length) {
+    listEl.innerHTML = '<div class="trend-note">房租、訂閱、定期定額都可以設定，每個月會自動記一筆。</div>';
+    return;
+  }
+  autoRules.forEach(rule => {
+    const next = rule.paused ? null : nextDue(rule);
+    const row = document.createElement('div');
+    row.className = 'auto-row' + (rule.paused ? ' paused' : '');
+    row.innerHTML = `<div class="info"><div>${escapeHtml(rule.name)}</div><div class="sub">每月 ${rule.day} 號・${escapeHtml(rule.category)}・${escapeHtml(rule.pay)}${rule.pay === UNCOUNTED_PAY ? '（不計入）' : ''}・${rule.paused ? '已暫停' : (next ? `下次 ${Number(next.slice(5, 7))}/${Number(next.slice(8))}` : '')}</div></div><span class="price">${money(rule.amount)}</span><div class="btns"><button type="button" class="text-btn">編輯</button><button type="button" class="text-btn">${rule.paused ? '繼續' : '暫停'}</button><button type="button" class="text-btn">刪除</button></div>`;
+    const [editBtn, pauseBtn, delBtn] = row.querySelectorAll('button');
+    editBtn.addEventListener('click', () => openAutoForm(rule));
+    pauseBtn.addEventListener('click', () => autoAction(() => {
+      // 恢復時從今天算起，不補暫停期間的
+      const y = yesterdayStr();
+      return autoCol().doc(rule.id).update(rule.paused ? { paused: false, doneThrough: rule.doneThrough > y ? rule.doneThrough : y } : { paused: true });
+    }));
+    delBtn.addEventListener('click', () => {
+      if (!confirm(`確定要刪除「${rule.name}」的自動記帳嗎？已經記下的花費會保留。`)) return;
+      if (editingRuleId === rule.id) autoForm.hidden = true;
+      autoAction(() => autoCol().doc(rule.id).delete());
+    });
+    listEl.appendChild(row);
+  });
+}
+
+/* ============================================================
+   📷 流水帳照片：壓縮後存進資料庫，打開那天才讀取
+   ============================================================ */
+const MAX_PHOTOS = 9;
+function photoCol() { return db.collection('users').doc(currentUser.uid).collection('photos'); }
+
+function watchPhotos(dateStr) {
+  if (photosDateStr === dateStr) return;
+  if (unsubscribePhotos) { unsubscribePhotos(); unsubscribePhotos = null; }
+  photosDateStr = dateStr; photos = [];
+  document.getElementById('photo-grid').innerHTML = '';
+  document.getElementById('photo-error').textContent = '';
+  document.getElementById('photo-status').textContent = '';
+  if (!dateStr) return;
+  unsubscribePhotos = photoCol().where('dateStr', '==', dateStr).onSnapshot(snapshot => {
+    const next = [];
+    snapshot.forEach(doc => next.push({ id: doc.id, ...doc.data() }));
+    next.sort((a, b) => a.createdAt - b.createdAt);
+    const sameSet = next.map(p => p.id).join() === photos.map(p => p.id).join();
+    photos = next;
+    if (sameSet) { // 只有說明改變，不重畫以免打斷輸入
+      document.querySelectorAll('#photo-grid input').forEach((el, i) => { if (el !== document.activeElement) el.value = photos[i].caption || ''; });
+    } else renderPhotos();
+  }, err => { document.getElementById('photo-error').textContent = '照片讀不出來。' + storeErrorText(err); });
+}
+
+function renderPhotos() {
+  const grid = document.getElementById('photo-grid');
+  grid.innerHTML = '';
+  photos.forEach((photo, i) => {
+    const el = document.createElement('div');
+    el.className = 'photo-item';
+    el.innerHTML = '<button type="button" class="thumb" aria-label="看大圖"><img alt=""></button><button type="button" class="del" aria-label="刪除照片">×</button><input maxlength="100" placeholder="寫一句說明…" aria-label="照片說明">';
+    el.querySelector('img').src = photo.data;
+    const input = el.querySelector('input');
+    input.value = photo.caption || '';
+    input.addEventListener('change', () => photoCol().doc(photo.id).update({ caption: input.value.trim() })
+      .catch(err => { document.getElementById('photo-error').textContent = '說明沒存到。' + storeErrorText(err); }));
+    el.querySelector('.thumb').addEventListener('click', () => openLightbox(i));
+    el.querySelector('.del').addEventListener('click', () => {
+      if (!confirm('確定要刪除這張照片嗎？刪除後無法復原。')) return;
+      photoCol().doc(photo.id).delete().catch(err => { document.getElementById('photo-error').textContent = '沒刪成功。' + storeErrorText(err); });
+    });
+    grid.appendChild(el);
+  });
+}
+
+async function compressImage(file) {
+  const url = URL.createObjectURL(file);
+  try {
+    const img = new Image();
+    img.src = url;
+    await img.decode();
+    let out = '';
+    for (const [side, quality] of [[1200, 0.8], [1200, 0.65], [1000, 0.6], [800, 0.55]]) {
+      const scale = Math.min(1, side / Math.max(img.naturalWidth, img.naturalHeight));
+      const canvas = document.createElement('canvas');
+      canvas.width = Math.max(1, Math.round(img.naturalWidth * scale));
+      canvas.height = Math.max(1, Math.round(img.naturalHeight * scale));
+      const ctx = canvas.getContext('2d');
+      ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+      out = canvas.toDataURL('image/jpeg', quality);
+      if (out.length <= 350000) break;
+    }
+    if (out.length > 900000) throw new Error('too large'); // 資料庫單筆上限約 1 MB
+    return out;
+  } finally { URL.revokeObjectURL(url); }
+}
+
+document.getElementById('photo-add-btn').addEventListener('click', () => document.getElementById('photo-input').click());
+document.getElementById('photo-input').addEventListener('change', async (e) => {
+  const files = Array.from(e.target.files);
+  e.target.value = '';
+  const dateStr = selectedDateStr;
+  if (!files.length || !dateStr) return;
+  const btn = document.getElementById('photo-add-btn');
+  const say = (id, text) => { if (photosDateStr === dateStr) document.getElementById(id).textContent = text; };
+  const room = MAX_PHOTOS - photos.length;
+  const chosen = files.slice(0, Math.max(0, room));
+  const problems = [];
+  if (files.length > room) problems.push(`一天最多 ${MAX_PHOTOS} 張，有 ${files.length - chosen.length} 張沒有加入。`);
+  say('photo-error', '');
+  btn.disabled = true;
+  for (let i = 0; i < chosen.length; i++) {
+    say('photo-status', `上傳中 ${i + 1}/${chosen.length}…`);
+    let data;
+    try { data = await compressImage(chosen[i]); }
+    catch (err) { problems.push(`「${chosen[i].name}」打不開，請改用 JPG 或 PNG。`); continue; }
+    try { await photoCol().add({ dateStr, data, caption: '', createdAt: Date.now() + i }); }
+    catch (err) { problems.push('照片沒有上傳。' + storeErrorText(err)); break; }
+  }
+  btn.disabled = false;
+  say('photo-status', '');
+  say('photo-error', problems.join(' '));
+});
+
+let lightboxIndex = 0;
+const lightbox = document.getElementById('lightbox');
+function openLightbox(i) {
+  lightboxIndex = (i + photos.length) % photos.length;
+  lightbox.querySelector('img').src = photos[lightboxIndex].data;
+  lightbox.querySelector('.cap').textContent = photos[lightboxIndex].caption || '';
+  lightbox.querySelector('.lb-prev').style.display = lightbox.querySelector('.lb-next').style.display = photos.length > 1 ? '' : 'none';
+  lightbox.hidden = false;
+}
+lightbox.querySelector('.lb-prev').addEventListener('click', () => openLightbox(lightboxIndex - 1));
+lightbox.querySelector('.lb-next').addEventListener('click', () => openLightbox(lightboxIndex + 1));
+lightbox.querySelector('.lb-close').addEventListener('click', () => { lightbox.hidden = true; });
+lightbox.addEventListener('click', (e) => { if (e.target === lightbox) lightbox.hidden = true; });
+document.addEventListener('keydown', (e) => {
+  if (lightbox.hidden) return;
+  if (e.key === 'Escape') lightbox.hidden = true;
+  if (e.key === 'ArrowLeft') openLightbox(lightboxIndex - 1);
+  if (e.key === 'ArrowRight') openLightbox(lightboxIndex + 1);
+});
 
 /* ============================================================
    🌙 夜間模式與週計畫收折
@@ -856,12 +1377,20 @@ function attachFirestoreListeners() {
     scoreLogs = []; snapshot.forEach(doc => { scoreLogs.push(doc.data()); });
     updateGlobalStatsUI();
   });
+
+  unsubscribeAuto = userDocRef.collection('autoRules').onSnapshot(snapshot => {
+    autoRules = []; snapshot.forEach(doc => { autoRules.push({ id: doc.id, ...doc.data() }); });
+    autoRules.sort((a, b) => a.day - b.day);
+    renderAutoRules();
+    runAutoLedger();
+  }, err => { document.getElementById('auto-error').textContent = '自動記帳讀不出來。' + storeErrorText(err); });
 }
 
 function detachListeners() {
   if (unsubscribeDays) unsubscribeDays(); if (unsubscribeWeeks) unsubscribeWeeks();
   if (unsubscribeMonths) unsubscribeMonths(); if (unsubscribePool) unsubscribePool();
-  if (unsubscribeScores) unsubscribeScores();
+  if (unsubscribeScores) unsubscribeScores(); if (unsubscribeAuto) unsubscribeAuto();
+  autoRules = []; watchPhotos(null); lightbox.hidden = true;
 }
 
 function getDayData(dateStr) { return daysData[dateStr] || { tasks: [], diary: '', ledger: [] }; }
@@ -1018,7 +1547,7 @@ function renderCurrentView() {
   document.getElementById('app').dataset.view = currentView;
   document.getElementById('week-view').style.display = currentView === 'week' ? 'grid' : 'none';
   document.getElementById('month-view').style.display = currentView === 'month' ? 'block' : 'none';
-  document.getElementById('expense-view').style.display = currentView === 'expense' ? 'block' : 'none';
+  document.getElementById('expense-view').classList.toggle('shown', currentView === 'expense');
   if (currentView === 'week') renderWeekKanbanView();
   else if (currentView === 'month') renderMonthView();
   else renderExpenseView();
@@ -1081,7 +1610,8 @@ async function addLedgerItem() {
     id: 'ledg_' + Date.now().toString(36), 
     category: category, 
     note: note, 
-    amount: amount 
+    amount: amount,
+    pay: document.getElementById('ledger-pay').value
   };
 
   await db.collection('users').doc(currentUser.uid).collection('days').doc(selectedDateStr).set({
@@ -1365,10 +1895,10 @@ function renderWeekKanbanView() {
     accountingSummaryDiv.className = 'kanban-accounting-summary';
     accountingSummaryDiv.addEventListener('click', () => openDayDetail(dateStr));
     
-    let dayTotalSpend = ledger.reduce((sum, item) => sum + (item.amount || 0), 0);
+    let dayTotalSpend = sumLedger(ledger);
     let badgesHtml = ledger.slice(0, 3).map(l => {
       const labelText = l.note ? `${l.category}(${l.note})` : l.category;
-      return `<span class="accounting-badge">${escapeHtml(labelText)}:$${l.amount}</span>`;
+      return `<span class="accounting-badge${isCounted(l) ? '' : ' uncounted'}">${escapeHtml(labelText)}:$${l.amount}${isCounted(l) ? '' : ' 不計入'}</span>`;
     }).join('');
     if(ledger.length > 3) badgesHtml += `<span class="accounting-badge">...</span>`;
 
@@ -1466,7 +1996,7 @@ function renderMonthView() {
     }
 
     const ledger = data.ledger || [];
-    let dayTotalSpend = ledger.reduce((sum, item) => sum + (item.amount || 0), 0);
+    let dayTotalSpend = sumLedger(ledger);
     let spendHtml = dayTotalSpend > 0 ? `<div style="font-size:10px; color:var(--accent); font-weight:700; margin-top:auto; align-self:flex-end;">-$${dayTotalSpend}</div>` : '';
 
     dayDiv.innerHTML = `
@@ -1483,8 +2013,8 @@ function renderMonthView() {
 /* ============================================================
    日詳情內嵌渲染 (包含記帳註解與刪除)
    ============================================================ */
-function openDayDetail(dateStr) { selectedDateStr = dateStr; renderDayDetail(dateStr); document.getElementById('day-detail').style.display = 'block'; document.getElementById('day-detail').scrollIntoView({ behavior:'smooth', block:'nearest' }); }
-document.getElementById('close-detail-btn').addEventListener('click', () => { document.getElementById('day-detail').style.display = 'none'; selectedDateStr = null; });
+function openDayDetail(dateStr) { selectedDateStr = dateStr; renderDayDetail(dateStr); watchPhotos(dateStr); document.getElementById('day-detail').style.display = 'block'; document.getElementById('day-detail').scrollIntoView({ behavior:'smooth', block:'nearest' }); }
+document.getElementById('close-detail-btn').addEventListener('click', () => { document.getElementById('day-detail').style.display = 'none'; selectedDateStr = null; watchPhotos(null); });
 
 function renderDayDetail(dateStr) {
   const d = fromDateStr(dateStr);
@@ -1588,11 +2118,11 @@ function renderDayDetail(dateStr) {
   let dayTotalSpend = 0;
 
   ledger.forEach(item => {
-    dayTotalSpend += item.amount || 0;
+    if (isCounted(item)) dayTotalSpend += item.amount || 0;
     const lDiv = document.createElement('div');
     lDiv.className = 'ledger-item';
     const noteText = item.note ? ` (${escapeHtml(item.note)})` : '';
-    lDiv.innerHTML = `<span><strong>${escapeHtml(item.category)}</strong>${noteText}: <span style="color:var(--accent); font-weight:500;">$${item.amount}</span></span><button class="del-ledg">×</button>`;
+    lDiv.innerHTML = `<span><strong>${escapeHtml(item.category)}</strong>${noteText}: <span style="color:var(--accent); font-weight:500;">$${item.amount}</span>${ledgerTags(item)}</span><button class="del-ledg">×</button>`;
     lDiv.querySelector('.del-ledg').addEventListener('click', () => deleteLedgerItem(item.id));
     ledgerListEl.appendChild(lDiv);
   });
