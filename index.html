@@ -6,15 +6,24 @@
 <title>P人消滅計畫</title>
 
 <link rel="manifest" href="manifest.webmanifest?v=2">
-<meta name="theme-color" content="#FAF8F5">
+<meta name="theme-color" id="theme-color-meta" content="#FAF8F5">
+<script>
+  // 在畫面出現前先套用夜間模式，避免閃白
+  try {
+    if (localStorage.getItem('theme') === 'dark') {
+      document.documentElement.dataset.theme = 'dark';
+      document.getElementById('theme-color-meta').content = '#1F1D1B';
+    }
+  } catch (e) {}
+</script>
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="P人自有妙計">
-<link class="apple-touch-icon" href="IMG_3260.png">
+<link rel="apple-touch-icon" href="IMG_3260.png">
 
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght=500;700&family=Noto+Sans+TC:wght=400;500;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@500;700&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
 
 <!-- 📊 引入 Chart.js 繪製圓餅圖 -->
 <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
@@ -40,6 +49,51 @@
     --tag-yellow: #C2A675; 
     --tag-purple:  #9E8EAD;  
     --tag-gray: #9FA09E;   
+
+    /* 其他會隨日夜切換的顏色 */
+    --soft:#FAF9F6;
+    --chip:#ECEAE6;
+    --note-bg:rgba(43,40,37,0.04);
+    --note-bg-hover:rgba(43,40,37,0.07);
+    --special-bg:#FFF9F5;
+    --special-line:#F5E6DA;
+    --period:#A63F3F;
+    --period-bg:#FCE8E6;
+    --period-line:#F7D4D1;
+    --banner-bg:#FFF3CD;
+    --banner-line:#E6AD12;
+    --banner-ink:#664D03;
+    --score-from:#2B2825;
+    --score-to:#44403C;
+  }
+
+  /* 🌙 夜間模式 */
+  :root[data-theme="dark"]{
+    color-scheme:dark;
+    --bg:#1F1D1B;
+    --ink:#EDE8E0;
+    --muted:#A79F93;
+    --accent:#E58A6A;
+    --accent-soft:#4A332A;
+    --done:#857E73;
+    --line:#3D3834;
+    --card:#2A2725;
+    --shadow:0 2px 10px rgba(0,0,0,0.25);
+    --tag-none:#5C554D;
+    --soft:#302B28;
+    --chip:#3B3632;
+    --note-bg:rgba(255,255,255,0.05);
+    --note-bg-hover:rgba(255,255,255,0.09);
+    --special-bg:#332A25;
+    --special-line:#4D3C33;
+    --period:#F0A09A;
+    --period-bg:#472B2A;
+    --period-line:#5E3937;
+    --banner-bg:#3D3420;
+    --banner-line:#8A6D1F;
+    --banner-ink:#EBD28C;
+    --score-from:#3A3430;
+    --score-to:#4B443E;
   }
 
   *{box-sizing:border-box;}
@@ -54,6 +108,7 @@
   }
   h1,h2,h3{font-family:'Noto Serif TC', serif; margin:0;}
   button, input, select, textarea{font-family:inherit;}
+  input, select, textarea{color:var(--ink); background:var(--card);}
 
   /* ---------- 登入畫面 ---------- */
   #login-screen{
@@ -101,7 +156,8 @@
   .today-btn{ font-size:11px; color:var(--accent); border:1px solid var(--accent-soft); background:var(--accent-soft); border-radius:999px; padding:3px 11px; cursor:pointer; }
 
   .week-title-area { display: flex; align-items: center; gap: 8px; background: var(--card); border: 1px solid var(--line); padding: 4px 12px; border-radius: 8px; }
-  .week-title-display { font-size: 13.5px; font-weight: 500; color: var(--ink); }
+  .week-title-display { font-size: 13.5px; font-weight: 500; color: var(--ink); cursor: pointer; }
+  .week-title-display.unnamed { color: var(--muted); font-weight: 400; }
   .week-title-input { border: none; background: transparent; font-size: 13.5px; color: var(--ink); outline: none; width: 140px; display: none; }
   .week-title-btn { border: none; background: transparent; color: var(--muted); cursor: pointer; font-size: 12px; }
 
@@ -117,7 +173,7 @@
   .stat-mini-box .title { font-size: 11px; color: var(--muted); margin-bottom: 4px; }
   .stat-mini-box .num { font-size: 20px; font-weight: 700; font-family: 'Noto Serif TC', serif; }
   
-  .score-box-dark { background: linear-gradient(135deg, #2B2825, #44403C); color: #fff; border: none; }
+  .score-box-dark { background: linear-gradient(135deg, var(--score-from), var(--score-to)); color: #fff; border: none; }
   .score-box-dark .title { color: #C8C2B7; }
   .score-box-dark .num.positive { color: #81C784; }
   .score-box-dark .num.negative { color: #E57373; }
@@ -141,17 +197,17 @@
   .pool-item-del { position: absolute; right: 6px; top: 6px; border: none; background: transparent; color: var(--muted); cursor: pointer; font-size: 14px; opacity: 0.5; }
   .pool-item:hover .pool-item-del { opacity: 1; }
 
-  .editable-note-span { display: block; cursor: pointer; font-size: 11.5px; color: var(--muted); background: rgba(43,40,37,0.04); padding: 4px 6px; border-radius: 4px; margin-top: 4px; font-style: italic; border: 1px dashed transparent; }
-  .editable-note-span:hover { border-color: var(--muted); background: rgba(43,40,37,0.07); }
+  .editable-note-span { display: block; cursor: pointer; font-size: 11.5px; color: var(--muted); background: var(--note-bg); padding: 4px 6px; border-radius: 4px; margin-top: 4px; font-style: italic; border: 1px dashed transparent; }
+  .editable-note-span:hover { border-color: var(--muted); background: var(--note-bg-hover); }
   .note-edit-input { width: 100%; font-size: 11.5px; padding: 3px 5px; margin-top: 4px; border: 1px solid var(--accent); border-radius: 4px; outline: none; }
 
   /* 右側：週看板檢視 */
   .week-view-container { display: flex; flex-direction: column; gap: 10px; }
-  .bubble-banner { background: #FFF3CD; border: 1px dashed #E6AD12; border-radius: 8px; padding: 8px 12px; font-size: 12px; color: #664D03; display: none; }
+  .bubble-banner { background: var(--banner-bg); border: 1px dashed var(--banner-line); border-radius: 8px; padding: 8px 12px; font-size: 12px; color: var(--banner-ink); display: none; }
 
   .week-kanban { display: grid; grid-template-columns: repeat(7, 1fr); gap: 10px; align-items: start; }
   .kanban-col { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); min-height: 480px; display: flex; flex-direction: column; padding: 12px 8px; }
-  .kanban-col.is-today { border: 1.5px solid var(--accent); background: #FAF9F6; }
+  .kanban-col.is-today { border: 1.5px solid var(--accent); background: var(--soft); }
   
   .kanban-header { text-align: center; border-bottom: 1px solid var(--line); padding-bottom: 8px; margin-bottom: 10px; cursor: pointer; }
   .kanban-header .dow { font-size: 11px; color: var(--muted); display: block; font-weight: 500; }
@@ -161,7 +217,7 @@
   .kanban-task-list { display: flex; flex-direction: column; gap: 6px; margin-bottom: 12px; cursor: pointer; }
   .kanban-task-item { background: var(--bg); padding: 6px 8px; border-radius: 6px; font-size: 12.5px; display: flex; gap: 6px; align-items: flex-start; border-left: 3px solid var(--tag-none); }
   .kanban-task-item.done { opacity: 0.55; }
-  .kanban-task-item.postponed { opacity: 0.5; background: #ECEAE6; border-left-style: dashed; }
+  .kanban-task-item.postponed { opacity: 0.5; background: var(--chip); border-left-style: dashed; }
   
   .kanban-task-item .dot-indicator { width: 5px; height: 5px; border-radius: 50%; background: var(--ink); margin-top: 6px; flex-shrink: 0; }
   .kanban-task-item.done .dot-indicator { background: var(--done); }
@@ -171,7 +227,7 @@
 
   .kanban-accounting-summary { margin-top: auto; border-top: 1px dashed var(--line); padding-top: 8px; display: flex; flex-direction: column; gap: 4px; font-size: 11px; cursor: pointer; }
   .accounting-badge-list { display: flex; flex-wrap: wrap; gap: 3px; max-height: 38px; overflow: hidden; }
-  .accounting-badge { background: #ECEAE6; color: var(--ink); padding: 1px 4px; border-radius: 4px; font-size: 10px; }
+  .accounting-badge { background: var(--chip); color: var(--ink); padding: 1px 4px; border-radius: 4px; font-size: 10px; }
   .accounting-total-label { color: var(--accent); font-weight: 700; text-align: right; }
 
   /* ---------- 月檢視樣式優化 ---------- */
@@ -194,7 +250,7 @@
   }
   .month-day.empty { background: transparent; border: none; box-shadow: none; cursor: default; }
   .month-day .day-num { font-size: 14px; font-weight: 700; font-family: 'Noto Serif TC', serif; color: var(--ink); }
-  .month-day.today-active { border: 2px solid var(--accent); background: #FAF9F6; }
+  .month-day.today-active { border: 2px solid var(--accent); background: var(--soft); }
   .month-day.today-active .day-num { color: var(--bg); background: var(--accent); border-radius: 50%; width: 22px; height: 22px; display: inline-flex; align-items: center; justify-content: center; font-size: 12px; }
 
   /* ---------- 日期詳情彈出卡 ---------- */
@@ -219,7 +275,7 @@
   .postpone-btn { border: 1px solid var(--line); background: var(--card); color: var(--accent); font-size: 10.5px; border-radius: 4px; padding: 2px 6px; cursor: pointer; margin-left: 8px; }
 
   /* 💸 記帳輸入區塊 */
-  .accounting-section { margin-bottom: 20px; background: #FAF9F6; padding: 12px; border-radius: 10px; border: 1px solid var(--line); }
+  .accounting-section { margin-bottom: 20px; background: var(--soft); padding: 12px; border-radius: 10px; border: 1px solid var(--line); }
   .accounting-section h4 { font-size: 13.5px; margin: 0 0 10px 0; color: var(--ink); display: flex; justify-content: space-between; }
   .ledger-row { display: flex; gap: 6px; margin-bottom: 10px; flex-wrap: wrap; }
   .ledger-row select { border: 1px solid var(--line); border-radius: 6px; padding: 6px; font-size: 13px; background: var(--card); outline: none; }
@@ -233,6 +289,41 @@
   .diary-section textarea{ width:100%; min-height:100px; border:1px solid var(--line); border-radius:10px; padding:12px 14px; font-size:14px; line-height:1.6; resize:vertical; background:var(--bg); outline:none; }
   .save-indicator{font-size:11px; color:var(--muted); margin-top:6px; height:14px;}
   #loading-screen{ position:fixed; inset:0; background:var(--bg); display:flex; align-items:center; justify-content:center; z-index:200; color:var(--muted); font-size:13px; letter-spacing:0.1em; }
+
+  .theme-btn { border:1px solid var(--line); background:var(--card); color:var(--ink); width:32px; height:32px; border-radius:50%; font-size:15px; line-height:1; cursor:pointer; display:flex; align-items:center; justify-content:center; padding:0; }
+
+  /* ---------- 週計畫收折 ---------- */
+  .panel-card h3.collapse-title { margin-bottom: 0; }
+  .collapse-btn { width:100%; border:none; background:none; padding:4px 0; margin:0; font:inherit; color:inherit; cursor:pointer; display:flex; align-items:center; gap:6px; text-align:left; }
+  .collapse-btn .count { font-family:'Noto Sans TC', sans-serif; font-size:12px; font-weight:400; color:var(--muted); }
+  .collapse-btn .arrow { margin-left:auto; color:var(--muted); font-size:12px; transition:transform .15s ease; }
+  .collapse-btn[aria-expanded="true"] .arrow { transform:rotate(90deg); }
+  #pool-body { margin-top: 12px; }
+  #pool-body[hidden] { display: none; }
+
+  /* ---------- 花費頁 ---------- */
+  #expense-view { display:none; }
+  #app[data-view="expense"] .side-panel, #app[data-view="expense"] #day-detail, #app[data-view="expense"] .week-view-container { display:none !important; }
+  #app[data-view="expense"] .workspace-layout { grid-template-columns: 1fr; }
+  #app:not([data-view="week"]) .week-title-area { display:none; }
+  .expense-layout { display:grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap:20px; align-items:start; }
+  .expense-total { font-family:'Noto Serif TC', serif; font-size:26px; font-weight:700; margin-bottom:12px; }
+  .expense-chart-box { position:relative; height:260px; width:100%; }
+  .expense-empty { color:var(--muted); font-size:13px; font-style:italic; padding:20px 0; text-align:center; }
+  .cat-list { display:flex; flex-direction:column; gap:4px; margin-top:16px; }
+  .cat-row { display:flex; align-items:center; gap:10px; width:100%; border:1px solid transparent; background:none; color:var(--ink); border-radius:8px; padding:9px 10px; font-size:13.5px; cursor:pointer; text-align:left; }
+  .cat-row:hover { background:var(--note-bg); }
+  .cat-row.active { background:var(--soft); border-color:var(--accent); }
+  .cat-row .swatch { width:12px; height:12px; border-radius:3px; flex-shrink:0; }
+  .cat-row .amt { margin-left:auto; font-weight:500; }
+  .cat-row .pct { width:42px; text-align:right; color:var(--muted); font-size:12px; }
+  .cat-summary { font-size:13px; color:var(--muted); margin-bottom:10px; }
+  .cat-entry { display:flex; align-items:baseline; gap:12px; padding:10px 2px; border-top:1px solid var(--line); font-size:13.5px; }
+  .cat-entry .date { color:var(--muted); font-size:12px; flex-shrink:0; width:76px; }
+  .cat-entry .what { flex:1; min-width:0; word-break:break-word; }
+  .cat-entry .what.blank { color:var(--muted); font-style:italic; }
+  .cat-entry .price { font-weight:500; color:var(--accent); }
+  @media (max-width:760px){ .expense-layout { grid-template-columns: 1fr; } }
 
   @media (max-width:1024px){ .workspace-layout { grid-template-columns: 1fr; } .week-kanban { grid-template-columns: repeat(4, 1fr); } }
   @media (max-width:680px){ .week-kanban { grid-template-columns: repeat(2, 1fr); } }
@@ -261,6 +352,7 @@
       <h1>P人自有妙計</h1>
     </div>
     <div class="topbar-right">
+      <button class="theme-btn" id="theme-btn" type="button"></button>
       <img id="user-avatar" src="" alt="使用者">
       <button id="logout-btn">登出</button>
     </div>
@@ -270,6 +362,7 @@
     <div class="view-switch">
       <button id="btn-week-view" class="active">週計畫</button>
       <button id="btn-month-view">月計畫</button>
+      <button id="btn-expense-view">花費</button>
     </div>
 
     <div class="nav-row">
@@ -280,8 +373,8 @@
     </div>
 
     <div class="week-title-area" id="week-title-container">
-      <span class="week-title-display" id="week-title-text">點擊命名</span>
-      <input type="text" class="week-title-input" id="week-title-input" placeholder="···">
+      <span class="week-title-display" id="week-title-text">點擊命名本週主題</span>
+      <input type="text" class="week-title-input" id="week-title-input" placeholder="例如：期末週">
       <button class="week-title-btn" id="week-title-edit-btn">✏︎</button>
     </div>
   </div>
@@ -300,15 +393,6 @@
         </div>
       </div>
 
-      <!-- 💲 當月類別花費圓餅圖區塊 -->
-      <div class="panel-card">
-        <h3>當月花費比例 💲</h3>
-        <div style="position: relative; height: 210px; width: 100%; display: flex; align-items: center; justify-content: center;">
-          <canvas id="monthly-expense-chart"></canvas>
-          <div id="no-chart-data" style="display:none; color:var(--muted); font-size:12px; font-style:italic;">這個月還沒有任何記帳唷！</div>
-        </div>
-      </div>
-
       <div class="panel-card">
         <h3>本月目標</h3>
         <textarea class="month-goal-textarea" id="month-goal-input" placeholder="這個月···"></textarea>
@@ -316,7 +400,8 @@
       </div>
 
       <div class="panel-card">
-        <h3>本週計畫</h3>
+        <h3 class="collapse-title"><button type="button" class="collapse-btn" id="pool-toggle" aria-expanded="true" aria-controls="pool-body">本週計畫<span class="count" id="pool-count"></span><span class="arrow">▶&#xFE0E;</span></button></h3>
+        <div id="pool-body">
         <div class="color-picker">
           <span style="font-size:11px; color:var(--muted); margin-right:4px;"></span>
           <div class="color-dot active" data-color="none" style="background:var(--tag-none)"></div>
@@ -335,6 +420,7 @@
           <input type="text" id="pool-task-note" class="pool-note-input" placeholder=" 備註···">
         </div>
         <div class="pool-list" id="pool-list"></div>
+        </div>
       </div>
     </div>
 
@@ -348,6 +434,24 @@
         <div class="month-grid" id="month-dow-row"></div>
         <div class="month-grid" id="month-grid" style="margin-top:6px;"></div>
       </div>
+
+      <!-- 💲 花費頁 -->
+      <div id="expense-view">
+        <div class="expense-layout">
+          <div class="panel-card">
+            <h3>當月花費比例 💲</h3>
+            <div class="expense-total" id="expense-total"></div>
+            <div class="expense-chart-box" id="expense-chart-box"><canvas id="monthly-expense-chart"></canvas></div>
+            <div class="expense-empty" id="no-chart-data" style="display:none;">這個月還沒有任何記帳唷！</div>
+            <div class="cat-list" id="cat-list"></div>
+          </div>
+          <div class="panel-card" id="cat-detail">
+            <h3 id="cat-detail-title"></h3>
+            <div class="cat-summary" id="cat-summary"></div>
+            <div id="cat-entries"></div>
+          </div>
+        </div>
+      </div>
     </div>
 
   </div>
@@ -359,8 +463,8 @@
         <div><span class="detail-date" id="detail-date-label"></span><span class="detail-sub" id="detail-dow-label"></span></div>
       </div>
 
-      <div style="margin-top: 10px; margin-bottom: 16px; background: #FFF9F5; padding: 12px; border-radius: 10px; border: 1px solid #F5E6DA;">
-        <label style="font-size:12px; font-weight:700; color:#C75D3D; display:block; margin-bottom:6px;">✨ 今日特殊大事</label>
+      <div style="margin-top: 10px; margin-bottom: 16px; background: var(--special-bg); padding: 12px; border-radius: 10px; border: 1px solid var(--special-line);">
+        <label style="font-size:12px; font-weight:700; color:var(--accent); display:block; margin-bottom:6px;">✨ 今日特殊大事</label>
         <div style="display: flex; gap: 6px; margin-bottom: 10px;">
           <select id="special-day-type" style="border:1px solid var(--line); border-radius:6px; padding:8px; font-size:13px; background:var(--card); outline:none;">
             <option value="day">✨ 日子</option>
@@ -443,6 +547,12 @@ let globalPool = [];
 let scoreLogs = [];               
 let selectedPoolColor = 'none';
 let expenseChart = null;
+let selectedCategory = null;      // 花費頁目前點選的類別
+let editingWeekId = null;         // 正在命名的是哪一週
+let pendingMonthGoal = null;      // 尚未寫入的本月目標 { monthStr, goal }
+
+function readPref(key) { try { return localStorage.getItem(key); } catch (e) { return null; } }
+function writePref(key, value) { try { localStorage.setItem(key, value); } catch (e) {} }
 
 let unsubscribeDays = null;
 let unsubscribeWeeks = null;
@@ -455,7 +565,7 @@ let monthGoalTimer = null;
 
 const WEEKDAY_LABELS = ['一','二','三','四','五','六','日'];
 const WEEKDAY_LABELS_SHORT = ['週一','週二','週三','週四','週五','週六','週日'];
-const MORANDI_COLORS = { none: '#E8E3DA', red: '#B87D73', green: '#8A9A86', blue: '#7E8F9F', yellow: '#C2A675', gray: '#9FA09E', purple: '#A294B8' };
+const MORANDI_COLORS = { none: 'var(--tag-none)', red: '#B87D73', green: '#8A9A86', blue: '#7E8F9F', yellow: '#C2A675', gray: '#9FA09E', purple: '#A294B8' };
 
 function pad2(n){ return String(n).padStart(2,'0'); }
 function toDateStr(d){ return `${d.getFullYear()}-${pad2(d.getMonth()+1)}-${pad2(d.getDate())}`; }
@@ -478,7 +588,14 @@ function getWeekIdentifier(d) {
 }
 
 function addDays(d, n){ const date = new Date(d); date.setDate(date.getDate() + n); return date; }
-function addMonths(d, n){ const date = new Date(d); date.setMonth(date.getMonth() + n); return date; }
+function addMonths(d, n){
+  // 先回到 1 號再換月，避免 1/31 往後跳到 3 月
+  const date = new Date(d); const day = date.getDate();
+  date.setDate(1); date.setMonth(date.getMonth() + n);
+  const lastDay = new Date(date.getFullYear(), date.getMonth() + 1, 0).getDate();
+  date.setDate(Math.min(day, lastDay));
+  return date;
+}
 function escapeHtml(str) { if (!str) return ''; const div = document.createElement('div'); div.textContent = str; return div.innerHTML; }
 
 /* ============================================================
@@ -522,72 +639,154 @@ function updateGlobalStatsUI() {
   });
 
   document.getElementById('expense-summary-display').textContent = `$${weeklyExpenseSum} / $${monthlyExpenseSum}`;
-  
-  // 實時更新月度圓餅圖
-  updateMonthlyExpenseChart();
 }
 
-/* 🍰 圓餅圖繪製邏輯 */
-function updateMonthlyExpenseChart() {
-  const currentMonthStr = toMonthStr(anchorDate);
-  const categoryTotals = {};
+/* 🍰 花費頁：圓餅圖 + 類別明細 */
+const CATEGORY_COLORS = {
+  '三餐':'#B87D73', '消夜':'#5F6F86', '手搖':'#C2A675', '飲料':'#6FA3A0', '零食':'#D99A6C',
+  '生活':'#8A9A86', '打扮':'#C58FA6', '休閒':'#9E8EAD', '課業':'#7A5C4F', '其他':'#A8A6A0'
+};
+function categoryColor(cat) { return CATEGORY_COLORS[cat] || '#A8A6A0'; }
+function percentText(amount, total) {
+  const p = amount / total * 100;
+  return p < 1 ? '<1%' : `${Math.round(p)}%`;
+}
 
-  Object.keys(daysData).forEach(dStr => {
-    if (dStr.startsWith(currentMonthStr)) {
-      const dayLedger = daysData[dStr].ledger || [];
-      dayLedger.forEach(item => {
-        const cat = item.category || '其他';
-        const amt = item.amount || 0;
-        categoryTotals[cat] = (categoryTotals[cat] || 0) + amt;
-      });
-    }
+function selectCategory(cat) {
+  selectedCategory = selectedCategory === cat ? null : cat;
+  renderExpenseView();
+  if (selectedCategory && window.matchMedia('(max-width:760px)').matches) {
+    document.getElementById('cat-detail').scrollIntoView({ behavior:'smooth', block:'start' });
+  }
+}
+
+function renderExpenseView() {
+  const monthStr = toMonthStr(anchorDate);
+  document.getElementById('period-label').textContent = `${anchorDate.getFullYear()}年 ${pad2(anchorDate.getMonth() + 1)}月`;
+
+  const byCategory = {};
+  Object.keys(daysData).filter(dStr => dStr.startsWith(monthStr)).sort().reverse().forEach(dStr => {
+    (daysData[dStr].ledger || []).forEach(item => {
+      const cat = item.category || '其他';
+      if (!byCategory[cat]) byCategory[cat] = { total: 0, entries: [] };
+      byCategory[cat].total += item.amount || 0;
+      byCategory[cat].entries.push({ dateStr: dStr, note: item.note || '', amount: item.amount || 0 });
+    });
   });
 
-  const labels = Object.keys(categoryTotals);
-  const data = Object.values(categoryTotals);
-  const chartCanvas = document.getElementById('monthly-expense-chart');
-  const noDataEl = document.getElementById('no-chart-data');
+  const cats = Object.keys(byCategory).sort((a, b) => byCategory[b].total - byCategory[a].total);
+  const total = cats.reduce((sum, c) => sum + byCategory[c].total, 0);
+  if (selectedCategory && !byCategory[selectedCategory]) selectedCategory = null;
 
-  if (!chartCanvas) return;
+  document.getElementById('expense-total').textContent = `$${total}`;
+  document.getElementById('no-chart-data').style.display = cats.length ? 'none' : 'block';
+  document.getElementById('expense-chart-box').style.display = cats.length ? 'block' : 'none';
+  document.getElementById('cat-detail').style.display = cats.length ? 'block' : 'none';
 
-  if (labels.length === 0) {
-    chartCanvas.style.display = 'none';
-    noDataEl.style.display = 'block';
+  const listEl = document.getElementById('cat-list');
+  listEl.innerHTML = '';
+  cats.forEach(cat => {
+    const row = document.createElement('button');
+    row.type = 'button';
+    row.className = 'cat-row' + (cat === selectedCategory ? ' active' : '');
+    row.setAttribute('aria-pressed', cat === selectedCategory);
+    row.innerHTML = `<span class="swatch" style="background:${categoryColor(cat)}"></span><span>${escapeHtml(cat)}</span><span class="amt">$${byCategory[cat].total}</span><span class="pct">${percentText(byCategory[cat].total, total)}</span>`;
+    row.addEventListener('click', () => selectCategory(cat));
+    listEl.appendChild(row);
+  });
+
+  renderCategoryDetail(selectedCategory ? byCategory[selectedCategory] : null, total);
+  drawExpenseChart(cats, byCategory, total);
+}
+
+function renderCategoryDetail(group, total) {
+  const titleEl = document.getElementById('cat-detail-title');
+  const summaryEl = document.getElementById('cat-summary');
+  const entriesEl = document.getElementById('cat-entries');
+  entriesEl.innerHTML = '';
+  if (!group) {
+    titleEl.textContent = '花費明細';
+    summaryEl.textContent = '點圓餅圖或類別，看看每一筆花在哪。';
+    return;
+  }
+  titleEl.textContent = selectedCategory;
+  summaryEl.textContent = `共 ${group.entries.length} 筆，小計 $${group.total}，占本月 ${percentText(group.total, total)}`;
+  group.entries.forEach(entry => {
+    const d = fromDateStr(entry.dateStr);
+    const row = document.createElement('div');
+    row.className = 'cat-entry';
+    row.innerHTML = `<span class="date">${pad2(d.getMonth() + 1)}/${pad2(d.getDate())} ${WEEKDAY_LABELS_SHORT[(d.getDay() + 6) % 7]}</span><span class="what${entry.note ? '' : ' blank'}">${entry.note ? escapeHtml(entry.note) : '沒寫買了什麼'}</span><span class="price">$${entry.amount}</span>`;
+    entriesEl.appendChild(row);
+  });
+}
+
+function drawExpenseChart(cats, byCategory, total) {
+  if (cats.length === 0 || typeof Chart === 'undefined') {
     if (expenseChart) { expenseChart.destroy(); expenseChart = null; }
     return;
   }
-
-  chartCanvas.style.display = 'block';
-  noDataEl.style.display = 'none';
-
-  if (expenseChart) { expenseChart.destroy(); }
-
-  expenseChart = new Chart(chartCanvas, {
+  const dataset = {
+    data: cats.map(c => byCategory[c].total),
+    backgroundColor: cats.map(categoryColor),
+    offset: cats.map(c => c === selectedCategory ? 18 : 0),
+    borderWidth: 2,
+    borderColor: getComputedStyle(document.documentElement).getPropertyValue('--card').trim()
+  };
+  if (expenseChart) {
+    expenseChart.data.labels = cats;
+    Object.assign(expenseChart.data.datasets[0], dataset);
+    expenseChart.update();
+    return;
+  }
+  expenseChart = new Chart(document.getElementById('monthly-expense-chart'), {
     type: 'pie',
-    data: {
-      labels: labels,
-      datasets: [{
-        data: data,
-        backgroundColor: [
-          '#B87D73', '#8A9A86', '#7E8F9F', '#C2A675', 
-          '#9E8EAD', '#9FA09E', '#C75D3D', '#EADDD6', '#44403C'
-        ],
-        borderWidth: 1,
-        borderColor: '#ffffff'
-      }]
-    },
+    data: { labels: cats, datasets: [dataset] },
     options: {
       responsive: true,
       maintainAspectRatio: false,
+      animation: { duration: 300 },
+      layout: { padding: 12 },
+      onClick: (evt, elements, chart) => { if (elements.length) selectCategory(chart.data.labels[elements[0].index]); },
+      onHover: (evt, elements) => { evt.native.target.style.cursor = elements.length ? 'pointer' : 'default'; },
       plugins: {
-        legend: {
-          position: 'bottom',
-          labels: { font: { family: 'Noto Sans TC', size: 10 }, boxWidth: 12 }
-        }
+        legend: { display: false },
+        tooltip: { callbacks: { label: ctx => ` $${ctx.parsed}` } }
       }
     }
   });
 }
+
+/* ============================================================
+   🌙 夜間模式與週計畫收折
+   ============================================================ */
+function applyTheme(theme) {
+  const dark = theme === 'dark';
+  if (dark) document.documentElement.dataset.theme = 'dark';
+  else delete document.documentElement.dataset.theme;
+  document.getElementById('theme-color-meta').content = dark ? '#1F1D1B' : '#FAF8F5';
+  const btn = document.getElementById('theme-btn');
+  btn.textContent = dark ? '☀\uFE0E' : '☾';
+  btn.title = dark ? '切換成日間模式' : '切換成夜間模式';
+  btn.setAttribute('aria-label', btn.title);
+  if (currentUser && currentView === 'expense') renderExpenseView();
+}
+document.getElementById('theme-btn').addEventListener('click', () => {
+  const next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+  writePref('theme', next);
+  applyTheme(next);
+});
+applyTheme(readPref('theme'));
+
+function setPoolCollapsed(collapsed) {
+  document.getElementById('pool-body').hidden = collapsed;
+  document.getElementById('pool-toggle').setAttribute('aria-expanded', String(!collapsed));
+}
+document.getElementById('pool-toggle').addEventListener('click', () => {
+  const collapsed = !document.getElementById('pool-body').hidden;
+  setPoolCollapsed(collapsed);
+  writePref('poolCollapsed', collapsed ? '1' : '0');
+});
+setPoolCollapsed(readPref('poolCollapsed') === '1');
 
 /* ============================================================
    認證與資料監聽
@@ -816,50 +1015,49 @@ document.getElementById('pool-task-add-btn').addEventListener('click', async () 
 });
 
 function renderCurrentView() {
-  if (currentView === 'week') {
-    document.getElementById('week-view').style.display = 'grid';
-    document.getElementById('month-view').style.display = 'none';
-    renderWeekKanbanView();
-  } else {
-    document.getElementById('week-view').style.display = 'none';
-    document.getElementById('month-view').style.display = 'block';
-    renderMonthView();
-  }
+  document.getElementById('app').dataset.view = currentView;
+  document.getElementById('week-view').style.display = currentView === 'week' ? 'grid' : 'none';
+  document.getElementById('month-view').style.display = currentView === 'month' ? 'block' : 'none';
+  document.getElementById('expense-view').style.display = currentView === 'expense' ? 'block' : 'none';
+  if (currentView === 'week') renderWeekKanbanView();
+  else if (currentView === 'month') renderMonthView();
+  else renderExpenseView();
 }
 
-document.getElementById('btn-week-view').addEventListener('click', () => {
-  currentView = 'week';
-  document.getElementById('btn-week-view').classList.add('active');
-  document.getElementById('btn-month-view').classList.remove('active');
-  renderCurrentView();
-});
-
-document.getElementById('btn-month-view').addEventListener('click', () => {
-  currentView = 'month';
-  document.getElementById('btn-month-view').classList.add('active');
-  document.getElementById('btn-week-view').classList.remove('active');
-  renderCurrentView();
-});
-
-document.getElementById('nav-prev').addEventListener('click', () => {
-  anchorDate = currentView === 'week' ? addDays(anchorDate, -7) : addMonths(anchorDate, -1);
+// 換日期或換頁後，把所有跟日期有關的區塊一起更新
+function refreshAll() {
+  flushMonthGoal();
   renderCurrentView();
   renderPoolUI();
   updateGlobalStatsUI();
+  updateWeekTitleUI();
+  updateMonthGoalUI();
+}
+
+function setView(view) {
+  currentView = view;
+  ['week', 'month', 'expense'].forEach(v => {
+    document.getElementById(`btn-${v}-view`).classList.toggle('active', v === view);
+  });
+  refreshAll();
+}
+document.getElementById('btn-week-view').addEventListener('click', () => setView('week'));
+document.getElementById('btn-month-view').addEventListener('click', () => setView('month'));
+document.getElementById('btn-expense-view').addEventListener('click', () => setView('expense'));
+
+document.getElementById('nav-prev').addEventListener('click', () => {
+  anchorDate = currentView === 'week' ? addDays(anchorDate, -7) : addMonths(anchorDate, -1);
+  refreshAll();
 });
 
 document.getElementById('nav-next').addEventListener('click', () => {
   anchorDate = currentView === 'week' ? addDays(anchorDate, 7) : addMonths(anchorDate, 1);
-  renderCurrentView();
-  renderPoolUI();
-  updateGlobalStatsUI();
+  refreshAll();
 });
 
 document.getElementById('nav-today').addEventListener('click', () => {
   anchorDate = new Date();
-  renderCurrentView();
-  renderPoolUI();
-  updateGlobalStatsUI();
+  refreshAll();
 });
 
 /* ============================================================
@@ -952,53 +1150,67 @@ document.getElementById('special-day-input').addEventListener('keydown', (e) => 
    週標題與月目標 UI 邏輯
    ============================================================ */
 function updateWeekTitleUI() {
-  const currentWeekId = getWeekIdentifier(anchorDate);
-  const weekData = weeksMeta[currentWeekId] || {};
+  const title = (weeksMeta[getWeekIdentifier(anchorDate)] || {}).title || '';
   const displayEl = document.getElementById('week-title-text');
-  displayEl.textContent = weekData.title || '點擊命名本週主題';
+  displayEl.textContent = title || '點擊命名本週主題';
+  displayEl.classList.toggle('unnamed', !title);
 }
 
-document.getElementById('week-title-edit-btn').addEventListener('click', () => {
-  const displayEl = document.getElementById('week-title-text');
+function startWeekTitleEdit() {
   const inputEl = document.getElementById('week-title-input');
-  inputEl.value = displayEl.textContent === '點擊命名本週主題' ? '' : displayEl.textContent;
-  displayEl.style.display = 'none';
+  editingWeekId = getWeekIdentifier(anchorDate);
+  inputEl.value = (weeksMeta[editingWeekId] || {}).title || '';
+  document.getElementById('week-title-text').style.display = 'none';
   inputEl.style.display = 'inline-block';
   inputEl.focus();
-});
+}
 
-document.getElementById('week-title-input').addEventListener('blur', async () => {
-  const displayEl = document.getElementById('week-title-text');
+async function finishWeekTitleEdit(save) {
+  if (!editingWeekId) return;
+  const weekId = editingWeekId; editingWeekId = null;
   const inputEl = document.getElementById('week-title-input');
   const newTitle = inputEl.value.trim();
-  const currentWeekId = getWeekIdentifier(anchorDate);
-
-  displayEl.style.display = 'inline-block';
+  document.getElementById('week-title-text').style.display = 'inline-block';
   inputEl.style.display = 'none';
 
-  if (newTitle) {
-    await db.collection('users').doc(currentUser.uid).collection('weeks').doc(currentWeekId).set({ title: newTitle }, { merge: true });
-  }
+  if (!save || newTitle === ((weeksMeta[weekId] || {}).title || '')) return;
+  await db.collection('users').doc(currentUser.uid).collection('weeks').doc(weekId).set({ title: newTitle }, { merge: true });
+}
+
+document.getElementById('week-title-text').addEventListener('click', startWeekTitleEdit);
+document.getElementById('week-title-edit-btn').addEventListener('click', startWeekTitleEdit);
+document.getElementById('week-title-input').addEventListener('blur', () => finishWeekTitleEdit(true));
+document.getElementById('week-title-input').addEventListener('keydown', (e) => {
+  if (e.isComposing || e.keyCode === 229) return; // 注音／拼音選字中的 Enter 不算送出
+  if (e.key === 'Enter') finishWeekTitleEdit(true);
+  if (e.key === 'Escape') finishWeekTitleEdit(false);
 });
 
 function updateMonthGoalUI() {
   const currentMonthStr = toMonthStr(anchorDate);
-  const monthData = monthsMeta[currentMonthStr] || {};
-  document.getElementById('month-goal-input').value = monthData.goal || '';
+  if (pendingMonthGoal && pendingMonthGoal.monthStr === currentMonthStr) return; // 正在打字，別蓋掉
+  document.getElementById('month-goal-input').value = (monthsMeta[currentMonthStr] || {}).goal || '';
+}
+
+// 把還沒存的本月目標寫進「打字當下」的那個月
+async function flushMonthGoal() {
+  clearTimeout(monthGoalTimer);
+  if (!pendingMonthGoal || !currentUser) return;
+  const { monthStr, goal } = pendingMonthGoal;
+  pendingMonthGoal = null;
+  monthsMeta[monthStr] = { ...(monthsMeta[monthStr] || {}), goal };
+  await db.collection('users').doc(currentUser.uid).collection('months').doc(monthStr).set({ goal }, { merge: true });
+  const indicator = document.getElementById('month-goal-indicator');
+  if (pendingMonthGoal) return;
+  indicator.textContent = '已儲存';
+  setTimeout(() => { if (!pendingMonthGoal) indicator.textContent = ''; }, 2000);
 }
 
 document.getElementById('month-goal-input').addEventListener('input', (e) => {
-  const indicator = document.getElementById('month-goal-indicator');
-  indicator.textContent = '儲存中...';
+  document.getElementById('month-goal-indicator').textContent = '儲存中...';
+  pendingMonthGoal = { monthStr: toMonthStr(anchorDate), goal: e.target.value };
   clearTimeout(monthGoalTimer);
-  monthGoalTimer = setTimeout(async () => {
-    const currentMonthStr = toMonthStr(anchorDate);
-    await db.collection('users').doc(currentUser.uid).collection('months').doc(currentMonthStr).set({
-      goal: e.target.value
-    }, { merge: true });
-    indicator.textContent = '已儲存';
-    setTimeout(() => { indicator.textContent = ''; }, 2000);
-  }, 1000);
+  monthGoalTimer = setTimeout(flushMonthGoal, 1000);
 });
 
 /* ============================================================
@@ -1009,6 +1221,9 @@ function renderPoolUI() {
   container.innerHTML = '';
   const currentWeekId = getWeekIdentifier(anchorDate);
   const thisWeekTasks = globalPool.filter(item => item.weekId === currentWeekId);
+
+  const doneCount = thisWeekTasks.filter(item => item.status === 'completed').length;
+  document.getElementById('pool-count').textContent = thisWeekTasks.length ? `（${doneCount}/${thisWeekTasks.length} 完成）` : '';
 
   if (thisWeekTasks.length === 0) {
     container.innerHTML = `<div style="font-size:12px; color:var(--muted); font-style:italic; padding:10px;">欸！！這週沒事做嗎？</div>`;
@@ -1072,8 +1287,16 @@ function renderPoolUI() {
     });
 
     div.querySelector('.pool-item-del').addEventListener('click', async () => {
-      if(confirm('確定要刪除這個週計畫嗎？相關日指派也會取消。')) {
-        await db.collection('users').doc(currentUser.uid).collection('pool').doc(item.id).delete();
+      if(confirm('確定要刪除這個週計畫嗎？還沒完成的日指派也會一起刪除，已完成的會保留。')) {
+        const userRef = db.collection('users').doc(currentUser.uid);
+        const batch = db.batch();
+        Object.keys(daysData).forEach(dStr => {
+          const tasks = daysData[dStr].tasks || [];
+          const kept = tasks.filter(t => t.parentId !== item.id || t.done);
+          if (kept.length !== tasks.length) batch.set(userRef.collection('days').doc(dStr), { tasks: kept }, { merge: true });
+        });
+        batch.delete(userRef.collection('pool').doc(item.id));
+        await batch.commit();
       }
     });
 
@@ -1104,16 +1327,16 @@ function renderWeekKanbanView() {
     if (weekSpDays.length > 0) {
       specialDayBadgeHtml = `<div style="display:flex; flex-direction:column; gap:2px; margin-top:4px;">`;
       weekSpDays.forEach(sp => {
-        let textColor = '#C75D3D';
+        let textColor = 'var(--accent)';
         let prefix = '✨';
-        let bgStyle = 'background:#EADDD6;';
+        let bgStyle = 'background:var(--accent-soft);';
         if (sp.type === 'event') {
           textColor = 'var(--ink)';
           prefix = '📅';
         } else if (sp.type === 'period') {
-          textColor = '#A63F3F';
+          textColor = 'var(--period)';
           prefix = '🩸';
-          bgStyle = 'background:#FCE8E6;';
+          bgStyle = 'background:var(--period-bg);';
         }
         
         specialDayBadgeHtml += `<div style="font-size:10.5px; ${bgStyle} color:${textColor}; padding:1px 5px; border-radius:4px; font-weight:bold; display:inline-block; text-align:center; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${prefix} ${escapeHtml(sp.text)}</div>`;
@@ -1209,16 +1432,16 @@ function renderMonthView() {
     if (monthSpDays.length > 0) {
       specialDayHtml = `<div style="display:flex; flex-direction:column; gap:2px; margin-top:2px; width:100%; box-sizing:border-box; overflow:hidden;">`;
       monthSpDays.forEach(sp => {
-        let textColor = '#C75D3D';
+        let textColor = 'var(--accent)';
         let prefix = '✨';
-        let bgStyle = 'background: #FFF9F5; border: 1px solid #F5E6DA;';
+        let bgStyle = 'background: var(--special-bg); border: 1px solid var(--special-line);';
         if (sp.type === 'event') {
           textColor = 'var(--ink)';
           prefix = '📅';
         } else if (sp.type === 'period') {
-          textColor = '#A63F3F';
+          textColor = 'var(--period)';
           prefix = '🩸';
-          bgStyle = 'background: #FCE8E6; border: 1px solid #F7D4D1;';
+          bgStyle = 'background: var(--period-bg); border: 1px solid var(--period-line);';
         }
 
         specialDayHtml += `
@@ -1284,16 +1507,16 @@ function renderDayDetail(dateStr) {
     specialListEl.innerHTML = `<div style="font-size:11px; color:var(--muted); font-style:italic;">今天是一般的小日子。</div>`;
   } else {
     specialDays.forEach(item => {
-      let textColor = '#C75D3D';
+      let textColor = 'var(--accent)';
       let prefix = '✨';
-      let bgStyle = 'background: #fff; border: 1px solid #F5E6DA;';
+      let bgStyle = 'background: var(--card); border: 1px solid var(--special-line);';
       if (item.type === 'event') {
         textColor = 'var(--ink)';
         prefix = '📅';
       } else if (item.type === 'period') {
-        textColor = '#A63F3F';
+        textColor = 'var(--period)';
         prefix = '🩸';
-        bgStyle = 'background: #FCE8E6; border: 1px solid #F7D4D1;';
+        bgStyle = 'background: var(--period-bg); border: 1px solid var(--period-line);';
       }
 
       const spDiv = document.createElement('div');
